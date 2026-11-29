@@ -1,20 +1,15 @@
 {
-  "name": "discord-bio",
-  "version": "3.1.0",
+  "name": "meo-mate-site",
+  "version": "4.0.0",
   "private": true,
-  "description": "Mate Cat Library & Trà Mèo website on Cloudflare Workers Static Assets",
+  "description": "Trang cá nhân Trà Mèo trên Cloudflare Workers Static Assets",
   "type": "module",
-  "engines": {
-    "node": ">=22"
-  },
+  "engines": { "node": ">=22" },
   "scripts": {
-    "dev": "wrangler dev",
-    "check:routes": "node scripts/check-routes.mjs",
-    "check:deploy": "wrangler deploy --dry-run",
-    "check": "npm run check:routes && npm run check:deploy",
+    "preview": "node scripts/preview.mjs",
+    "dev": "wrangler dev --ip 0.0.0.0 --port 8787",
+    "check": "node scripts/check-site.mjs",
     "deploy": "wrangler deploy"
   },
-  "devDependencies": {
-    "wrangler": "4.156.1"
-  }
+  "devDependencies": { "wrangler": "4.156.1" }
 }

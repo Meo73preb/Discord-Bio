@@ -1,20 +1,8 @@
-# Dependencies & Wrangler build/cache
 node_modules/
 .wrangler/
-.cache/
-dist/
-
-# Secrets, tokens & local environment variables (NEVER commit)
 .dev.vars
-.dev.vars.*
 .env
 .env.*
 !.env.example
-*.pem
-*.key
-
-# Logs, OS metadata & local archives
-npm-debug.log*
 .DS_Store
-Thumbs.db
 *.zip

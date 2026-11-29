@@ -1,5 +1,5 @@
 /*
-  Content-Security-Policy: default-src 'none'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://cdn.discordapp.com https://i.scdn.co; connect-src 'self' https://api.lanyard.rest wss://api.lanyard.rest; media-src 'self'; manifest-src 'self'; worker-src 'self'; upgrade-insecure-requests
+  Content-Security-Policy: default-src 'none'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://cdn.discordapp.com https://i.scdn.co; connect-src 'self' https://api.lanyard.rest; media-src 'self'; manifest-src 'self'; worker-src 'self'; upgrade-insecure-requests
   Cross-Origin-Opener-Policy: same-origin
   Cross-Origin-Resource-Policy: same-origin
   X-Content-Type-Options: nosniff
@@ -8,7 +8,6 @@
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()
   Strict-Transport-Security: max-age=31536000; includeSubDomains
 
-# HTML: luôn revalidate để bản mới lên ngay, ETag lo phần tiết kiệm băng thông.
 /
   Cache-Control: public, max-age=0, must-revalidate
 
@@ -19,39 +18,21 @@
   Cache-Control: no-store
   X-Robots-Tag: noindex, nofollow
 
-/library.html
-  Cache-Control: no-store
-  X-Robots-Tag: noindex, nofollow
-
-# CSS/JS: KHÔNG cache mù. URL có ?v=... nên trình duyệt tải bản mới ngay sau deploy;
-# must-revalidate + ETag giữ chi phí thấp (304). Trước đây max-age=3600 từng làm
-# HTML mới chạy với CSS/JS cũ → giao diện vỡ sau mỗi lần update.
 /styles/*
   Cache-Control: public, max-age=0, must-revalidate
 
 /scripts/*
   Cache-Control: public, max-age=0, must-revalidate
 
-# /Library do Worker trả về (Luau hoặc trang mô phỏng), không phải file tĩnh.
-/library
-  Cache-Control: no-store
-  X-Robots-Tag: noindex, nofollow
-
-# Ảnh/font tĩnh: cache dài.
 /assets/*
-  Cache-Control: public, max-age=2592000, immutable
+  Cache-Control: public, max-age=2592000
 
-# Nhạc nền: cache dài, phục vụ Range request mặc định của Static Assets.
 /assets/bau-troi-moi.mp3
   Content-Type: audio/mpeg
 
 /favicon.ico
   Content-Type: image/x-icon
   Cache-Control: public, max-age=604800
-
-/.well-known/discord
-  Content-Type: text/plain; charset=utf-8
-  Cache-Control: public, max-age=300
 
 /robots.txt
   Content-Type: text/plain; charset=utf-8

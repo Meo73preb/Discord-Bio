@@ -2,1318 +2,195 @@
 <html lang="vi">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#f6f1e7" />
-    <meta
-      name="description"
-      content="Mate Cat Library v1.2 — thư viện giao diện Luau một tệp cho Roblox, dựng thuần Instance. Phát triển bởi Trà Mèo (Dev Luau/Roblox, trà đêm và ghi chép)."
-    />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f4f0e6" />
+    <meta name="description" content="Góc nhỏ của Trà Mèo — nơi những dòng code, ấm trà xanh và ghi chép đêm khuya cùng ở lại." />
+    <meta name="keywords" content="Trà Mèo, meo-mate.site, trang cá nhân, ghi chép, trà xanh" />
     <meta name="author" content="Trà Mèo" />
     <meta name="robots" content="index, follow" />
     <meta name="color-scheme" content="light" />
     <link rel="canonical" href="https://meo-mate.site/" />
-
-    <!-- Open Graph / social sharing -->
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="meo-mate.site" />
+    <meta property="og:site_name" content="Trà Mèo" />
     <meta property="og:locale" content="vi_VN" />
-    <meta property="og:title" content="Mate Cat Library &amp; Trà Mèo — Thư viện UI Luau cho Roblox" />
-    <meta
-      property="og:description"
-      content="Dựng cửa sổ, tab, button, toggle, dropdown, slider và notification cho Roblox chỉ từ một tệp Luau. Góc làm việc đêm của Trà Mèo."
-    />
+    <meta property="og:title" content="Trà Mèo — Một góc nhỏ của code và trà" />
+    <meta property="og:description" content="Một góc nhỏ giữa code, trà xanh và những dòng ghi chép lúc đêm yên." />
     <meta property="og:url" content="https://meo-mate.site/" />
-    <meta property="og:image" content="https://meo-mate.site/assets/discord-bio-og.jpg" />
-    <meta property="og:image:type" content="image/jpeg" />
-    <meta property="og:image:width" content="1080" />
-    <meta property="og:image:height" content="281" />
-    <meta property="og:image:alt" content="Mate Cat Library và góc làm việc của Trà Mèo" />
-
-    <!-- X/Twitter card -->
+    <meta property="og:image" content="https://meo-mate.site/assets/tea-cat.webp" />
+    <meta property="og:image:type" content="image/webp" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="1500" />
+    <meta property="og:image:alt" content="Chú mèo cuộn tròn bên laptop và một chén trà xanh" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Mate Cat Library &amp; Trà Mèo — Thư viện UI Luau cho Roblox" />
-    <meta
-      name="twitter:description"
-      content="Thư viện UI Luau v1.2 dựng thuần Instance cho Roblox, kèm bản mô phỏng trực tiếp và hướng dẫn nhanh."
-    />
-    <meta name="twitter:image" content="https://meo-mate.site/assets/discord-bio-og.jpg" />
-
+    <meta name="twitter:title" content="Trà Mèo — Một góc nhỏ của code và trà" />
+    <meta name="twitter:description" content="Một góc nhỏ giữa code, trà xanh và những dòng ghi chép lúc đêm yên." />
+    <meta name="twitter:image" content="https://meo-mate.site/assets/tea-cat.webp" />
+    <meta name="twitter:image:alt" content="Chú mèo cuộn tròn bên laptop và một chén trà xanh" />
     <link rel="icon" type="image/svg+xml" href="/assets/tea-mark.svg" />
-    <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap"
-    />
-    <link rel="stylesheet" href="/styles/main.css?v=20261128-7" />
-    <title>Mate Cat Library &amp; Trà Mèo — Thư viện UI Luau cho Roblox</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=DM+Serif+Display:ital@0;1&display=swap" />
+    <link rel="stylesheet" href="/styles/main.css?v=20261129-1" />
+    <title>Trà Mèo — Một góc nhỏ của code và trà</title>
   </head>
-
   <body>
     <a class="skip-link" href="#main-content">Bỏ qua đến nội dung chính</a>
-
     <audio id="ambience" src="/assets/bau-troi-moi.mp3" loop preload="none"></audio>
 
     <header class="site-header" id="top">
       <div class="container header-inner">
-        <a class="brand" href="#top" aria-label="Trà Mèo và Mate Cat Library — về đầu trang">
-          <span class="brand-mark" aria-hidden="true">
-            <svg viewBox="0 0 32 32" fill="none">
-              <path
-                d="M7.5 17.5h13.5a6.75 6.75 0 0 1-6.75 6.75h0a6.75 6.75 0 0 1-6.75-6.75Z"
-                stroke="currentColor"
-                stroke-width="1.6"
-                stroke-linejoin="round"
-              />
-              <path
-                d="M21 18.5h2.4a2.4 2.4 0 0 1 0 4.8H20"
-                stroke="currentColor"
-                stroke-width="1.5"
-                stroke-linecap="round"
-              />
-              <path
-                d="M11.5 14c1.2-1.3-1.2-2.6 0-4M15.8 13.3c1.2-1.3-1.2-2.6 0-4"
-                stroke="currentColor"
-                stroke-width="1.3"
-                stroke-linecap="round"
-                opacity="0.72"
-              />
-              <path d="M7 27h14.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" opacity="0.55" />
-            </svg>
-          </span>
-          <span class="brand-copy">
-            <span class="brand-name">Trà Mèo</span>
-            <span class="brand-sub">Mate Cat · v<span data-lib-version>1.2</span></span>
-          </span>
+        <a class="brand" href="#top" aria-label="Trà Mèo — về đầu trang">
+          <img class="brand-mark" src="/assets/tea-mark.svg" width="42" height="42" alt="" />
+          <span class="brand-copy"><strong>Trà Mèo</strong><small>một góc nhỏ trên mạng</small></span>
         </a>
-
         <nav class="desktop-nav" aria-label="Điều hướng chính">
-          <a href="#library">Mate Cat Library</a>
-          <a href="#quickstart">Bắt đầu</a>
-          <a href="#profile">Hồ sơ</a>
+          <a href="#about">Về mình</a>
           <a href="#notes">Ghi chép</a>
+          <a href="#now">Đang lúc này</a>
           <a href="#connect">Kết nối</a>
         </nav>
-
-        <div class="header-tools">
-          <div class="ambience-bar" id="ambience-panel">
-            <button
-              class="music-btn"
-              id="ambience-toggle"
-              type="button"
-              aria-pressed="false"
-              aria-label="Bật nhạc nền góc làm việc (tùy chọn)"
-            >
-              <span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>
-              <span class="music-btn-label" id="ambience-label">Nhạc đêm: Tắt</span>
+        <div class="header-actions">
+          <div class="music-control" id="music-panel">
+            <button class="music-button" id="music-toggle" type="button" aria-pressed="false" aria-label="Bật nhạc nền tùy chọn">
+              <span class="music-icon" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span id="music-label">Nhạc đêm</span>
             </button>
-            <label class="volume-wrap" id="ambience-volume-wrap" hidden>
-              <span class="sr-only">Âm lượng nhạc nền</span>
-              <input id="ambience-volume" type="range" min="0" max="100" step="1" value="35" aria-label="Âm lượng nhạc nền" />
+            <label class="volume-control" id="volume-wrap" hidden>
+              <span class="sr-only">Âm lượng</span>
+              <input id="music-volume" type="range" min="0" max="100" value="35" aria-label="Âm lượng nhạc nền" />
             </label>
           </div>
-
-          <a class="status-pill" href="#profile" aria-label="Xem trạng thái Discord và giờ địa phương">
-            <span class="status-dot" id="header-presence-dot" aria-hidden="true"></span>
-            <span class="status-pill-text" id="hero-status">Chờ đồng bộ</span>
-            <span class="status-sep" aria-hidden="true">·</span>
-            <span class="status-clock" id="local-time">--:--</span>
-          </a>
-
-          <button
-            class="menu-toggle"
-            id="menu-toggle"
-            type="button"
-            aria-expanded="false"
-            aria-controls="mobile-nav"
-            aria-label="Mở menu điều hướng"
-          >
-            <span class="menu-icon" aria-hidden="true">
-              <i></i>
-              <i></i>
-              <i></i>
-            </span>
-            <span class="menu-label">Menu</span>
+          <button class="menu-toggle" id="menu-toggle" type="button" aria-expanded="false" aria-controls="mobile-nav" aria-label="Mở menu điều hướng">
+            <span></span><span></span><span></span>
           </button>
         </div>
       </div>
-
-      <nav class="mobile-nav" id="mobile-nav" aria-label="Điều hướng trên thiết bị di động" hidden>
+      <nav class="mobile-nav" id="mobile-nav" aria-label="Điều hướng trên điện thoại" hidden>
         <div class="container mobile-nav-inner">
-          <a class="mobile-nav-link" href="#library">
-            <strong>Mate Cat Library</strong>
-            <span>Thành phần, demo tương tác và đường dẫn API</span>
-          </a>
-          <a class="mobile-nav-link" href="#quickstart">
-            <strong>Bắt đầu sử dụng</strong>
-            <span>4 bước khởi tạo cửa sổ, tab và control</span>
-          </a>
-          <a class="mobile-nav-link" href="#profile">
-            <strong>Hồ sơ Trà Mèo</strong>
-            <span>Giới thiệu ngắn, trạng thái Discord và Spotify</span>
-          </a>
-          <a class="mobile-nav-link" href="#notes">
-            <strong>Ghi chép &amp; Tâm ngữ</strong>
-            <span>Trích dẫn chọn lọc và sổ tay thơ bên ấm trà</span>
-          </a>
-          <a class="mobile-nav-link" href="#connect">
-            <strong>Kết nối &amp; Hỗ trợ</strong>
-            <span>Discord hỗ trợ trực tiếp và GitHub mã nguồn</span>
-          </a>
+          <a href="#about">Về mình <span>Một chút về Trà Mèo</span></a>
+          <a href="#notes">Ghi chép <span>Thơ và vài điều muốn giữ lại</span></a>
+          <a href="#now">Đang lúc này <span>Trạng thái Discord và Spotify</span></a>
+          <a href="#connect">Kết nối <span>Discord, GitHub và những cuộc trò chuyện</span></a>
         </div>
       </nav>
     </header>
 
     <main id="main-content">
-      <!-- ======================================================== 1. HERO -->
       <section class="hero" aria-labelledby="hero-title">
-        <div class="container hero-grid">
-          <div class="hero-content">
-            <div class="eyebrow-row">
-              <span class="eyebrow-badge">
-                <i class="badge-dot" aria-hidden="true"></i>
-                Thư viện UI Luau cho Roblox
-              </span>
-              <span class="eyebrow-meta">v<span data-lib-version>1.2</span> · <code data-lib-theme-hex>#C6F24E</code></span>
+        <div class="hero-glow hero-glow-one" aria-hidden="true"></div>
+        <div class="hero-glow hero-glow-two" aria-hidden="true"></div>
+        <div class="container hero-layout">
+          <div class="hero-copy">
+            <p class="eyebrow"><span class="eyebrow-dot"></span>Chào bạn, mình là Trà Mèo</p>
+            <h1 id="hero-title">Một góc nhỏ giữa <em>code</em>, trà xanh và những đêm yên.</h1>
+            <p class="hero-intro">Mình thích làm mọi thứ gọn gàng, pha một ấm trà vừa độ và giữ lại vài dòng chữ sau một ngày dài. Đây là góc riêng để những điều ấy gặp nhau.</p>
+            <div class="hero-actions">
+              <a class="button button-dark" href="#about">Làm quen một chút <span aria-hidden="true">↘</span></a>
+              <a class="text-button" href="https://discord.com/users/1159075341227278377" target="_blank" rel="noopener noreferrer">Ghé Discord <span aria-hidden="true">↗</span></a>
             </div>
-
-            <h1 id="hero-title">Dựng giao diện Roblox gọn gàng, bắt đầu từ một dòng Luau.</h1>
-
-            <p class="hero-lead">
-              <strong>Mate Cat Library</strong> là thư viện giao diện một tệp của <strong>Trà Mèo</strong> dành cho
-              script phía client trên Roblox — tạo cửa sổ kéo thả, phân chia tab, gắn control và hiển thị thông báo
-              hoàn toàn bằng <code>Instance</code>, không cần tải ảnh ngoài.
-            </p>
-
-            <div class="hero-cta-group">
-              <a class="btn btn-primary" href="#library-demo">
-                Xem demo tương tác
-                <span aria-hidden="true">↓</span>
-              </a>
-              <a class="btn btn-secondary" href="#quickstart">Đọc hướng dẫn nhanh</a>
-              <a
-                class="btn btn-ghost"
-                href="https://github.com/Meo73preb/Discord-Bio"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Xem mã nguồn GitHub <span aria-hidden="true">↗</span>
-              </a>
+            <div class="hero-meta" aria-label="Thông tin ngắn">
+              <div><span class="meta-label">Ở đây</span><strong>Việt Nam · UTC+7</strong></div>
+              <span class="meta-rule" aria-hidden="true"></span>
+              <div><span class="meta-label">Giờ địa phương</span><strong id="local-time">--:--</strong></div>
             </div>
-
-            <dl class="hero-facts" aria-label="Thông tin tóm tắt về Mate Cat Library">
-              <div class="fact-item">
-                <dt>Phiên bản chuẩn</dt>
-                <dd><code>Library.Version = "<span data-lib-version>1.2</span>"</code></dd>
-              </div>
-              <div class="fact-item">
-                <dt>Thành phần sẵn có</dt>
-                <dd>Window, Tab, Label, Button, Toggle, Dropdown, Slider, Notify</dd>
-              </div>
-              <div class="fact-item">
-                <dt>Điểm cuối Luau</dt>
-                <dd><code>GET /Library</code> · <code>text/plain</code></dd>
-              </div>
-            </dl>
           </div>
-
-          <!-- Minh họa tương tác: cửa sổ thật của Mate Cat Library trên bàn làm việc đêm -->
-          <div class="hero-visual">
-            <div class="desk-note-top" aria-hidden="true">
-              <span class="desk-stamp">Bàn trà đêm · 78°C</span>
-              <span class="desk-cat-wrap">
-                <svg viewBox="0 0 116 42" class="desk-cat">
-                  <path class="cat-stroke" d="M16 37c0-10 7.5-17.5 18-17.5 3-2.8 6.8-4.5 11.5-4.5 5.8 0 10.6 2 14.4 5.6 9.5 1.8 16.1 8.4 16.1 16.4" />
-                  <path class="cat-stroke" d="M29 18.5c-3.6-1-6.4-3.7-7.4-7.4 3.7-1 7.4 0 10.2 1.9M50 19.3c3.6-1 6.4-3.7 7.4-7.4-3.7-1-7.4 0-10.2 1.9" />
-                  <circle class="cat-eye" cx="34" cy="20.5" r="1.4" />
-                  <circle class="cat-eye" cx="45.5" cy="20.5" r="1.4" />
-                  <path class="cat-stroke" d="M38.8 24h2.2M39.9 24v1.8" />
-                  <path class="cat-stroke cat-tail" d="M76 37c8.4 0 12.2-3.6 12.2-8.4 0-2.8-1.8-4.6-3.8-4.6" />
-                </svg>
-              </span>
+          <div class="hero-art-wrap">
+            <div class="art-frame">
+              <img class="hero-art" src="/assets/tea-cat.webp" width="1200" height="1500" fetchpriority="high" alt="Chú mèo mướp cuộn tròn cạnh chiếc laptop và tách trà xanh bốc khói" />
+              <div class="art-stamp" aria-hidden="true"><span>CHẬM</span><span>một chút</span></div>
+              <div class="art-caption"><span class="caption-mark">✳</span><span>Code xong rồi,<br /><strong>nhớ nghỉ tay nhé.</strong></span></div>
             </div>
-
-            <div class="mc-window mc-window-hero" aria-label="Minh họa tương tác nhanh cửa sổ Mate Cat Library">
-              <div class="mc-topbar">
-                <div class="mc-topbar-title">
-                  <span class="mc-live-dot" aria-hidden="true"></span>
-                  <span>Trà Thất</span>
-                  <span class="mc-ver-tag">v<span data-lib-version>1.2</span></span>
-                </div>
-                <span class="mc-topbar-tag">Xem nhanh</span>
-              </div>
-
-              <div class="mc-body mc-body-compact">
-                <div class="mc-tabs" role="tablist" aria-label="Tab xem nhanh trong Hero">
-                  <button
-                    class="mc-tab is-active"
-                    type="button"
-                    role="tab"
-                    id="hero-tab-btn-main"
-                    aria-selected="true"
-                    aria-controls="hero-panel-main"
-                    data-hero-tab="main"
-                  >
-                    Trang chủ
-                  </button>
-                  <button
-                    class="mc-tab"
-                    type="button"
-                    role="tab"
-                    id="hero-tab-btn-cfg"
-                    aria-selected="false"
-                    aria-controls="hero-panel-cfg"
-                    tabindex="-1"
-                    data-hero-tab="cfg"
-                  >
-                    Thiết lập
-                  </button>
-                </div>
-
-                <div class="mc-pages">
-                  <div
-                    class="mc-page is-active"
-                    id="hero-panel-main"
-                    role="tabpanel"
-                    aria-labelledby="hero-tab-btn-main"
-                    data-hero-panel="main"
-                  >
-                    <p class="mc-label">ĐIỀU KHIỂN NHANH</p>
-                    <button class="mc-btn" id="hero-demo-btn" type="button">
-                      <span>Rót chén trà đầu</span>
-                      <span class="mc-btn-hint">Notify</span>
-                    </button>
-                    <button class="mc-toggle is-on" id="hero-demo-toggle" type="button" aria-pressed="true">
-                      <span class="mc-toggle-label">Hơi nước ấm trà</span>
-                      <span class="mc-toggle-right">
-                        <span class="mc-state-text" data-toggle-state>BẬT</span>
-                        <i class="mc-switch" aria-hidden="true"></i>
-                      </span>
-                    </button>
-                    <div class="mc-slider">
-                      <div class="mc-slider-head">
-                        <label for="hero-demo-slider">Nhiệt độ nước</label>
-                        <output id="hero-demo-slider-out" for="hero-demo-slider">78°C</output>
-                      </div>
-                      <input id="hero-demo-slider" type="range" min="60" max="100" step="1" value="78" />
-                    </div>
-                  </div>
-
-                  <div
-                    class="mc-page"
-                    id="hero-panel-cfg"
-                    role="tabpanel"
-                    aria-labelledby="hero-tab-btn-cfg"
-                    data-hero-panel="cfg"
-                    hidden
-                  >
-                    <p class="mc-label">THÔNG SỐ CỬA SỔ</p>
-                    <button class="mc-toggle is-on" id="hero-demo-fit" type="button" aria-pressed="true">
-                      <span class="mc-toggle-label">Tự co theo Viewport</span>
-                      <span class="mc-toggle-right">
-                        <span class="mc-state-text" data-toggle-state>BẬT</span>
-                        <i class="mc-switch" aria-hidden="true"></i>
-                      </span>
-                    </button>
-                    <button class="mc-btn" id="hero-demo-ping" type="button">
-                      <span>Kiểm tra callback an toàn</span>
-                      <span class="mc-btn-hint">pcall</span>
-                    </button>
-                    <p class="mc-mini-note">
-                      Khung tối đa <code>500×350</code>, tự thu gọn về tối thiểu <code>260×220</code> trên màn hình hẹp.
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              <div class="mc-inline-toast" id="hero-inline-toast" role="status" aria-live="polite">
-                <span class="mc-toast-tag">Luau</span>
-                <code id="hero-inline-call">window:Tab("Trang chủ") -- sẵn sàng</code>
-              </div>
-            </div>
-
-            <p class="hero-visual-caption">
-              Minh họa mô phỏng trên web — thử tương tác trực tiếp các nút trên hoặc
-              <a href="#library-demo">mở bản thử đầy đủ có Dropdown &amp; đóng/mở cửa sổ</a>.
-            </p>
+            <span class="art-orbit orbit-one" aria-hidden="true"></span>
+            <span class="art-orbit orbit-two" aria-hidden="true"></span>
           </div>
         </div>
+        <a class="scroll-cue" href="#about" aria-label="Cuộn xuống phần giới thiệu"><span></span>Cuộn chậm thôi</a>
       </section>
 
-      <!-- ============================================ 2. MATE CAT LIBRARY -->
-      <section class="section section-alt" id="library" aria-labelledby="library-title">
-        <div class="container">
-          <div class="section-header">
-            <span class="section-kicker">Sản phẩm chính · <code>src/library.lua</code></span>
-            <h2 id="library-title">Mate Cat Library giải quyết việc gì?</h2>
-            <p class="section-desc">
-              Khi viết công cụ thử nghiệm, bảng điều khiển nội bộ hoặc menu tiện ích bằng Luau trên Roblox, dựng thủ công
-              từng <code>ScreenGui</code>, <code>ScrollingFrame</code>, kéo thả cảm ứng và dọn kết nối sự kiện tốn nhiều
-              thời gian. Mate Cat Library đóng gói sẵn các thành phần thiết yếu trong <strong>một tệp duy nhất</strong>,
-              dựng hoàn toàn bằng <code>Instance</code>, có bộ quản lý <code>maid</code> tự huỷ sạch tài nguyên và bọc
-              mọi callback qua <code>pcall</code>.
-            </p>
-          </div>
-
-          <!-- Danh mục thành phần xác nhận từ src/library.lua -->
-          <div class="component-section" aria-labelledby="components-heading">
-            <div class="subhead-row">
-              <h3 id="components-heading">Các thành phần xác nhận từ mã nguồn v<span data-lib-version>1.2</span></h3>
-              <span class="theme-chip">
-                <i class="theme-swatch" aria-hidden="true"></i>
-                Theme mặc định: <code data-lib-theme-rgb>Color3.fromRGB(198, 242, 78)</code>
-              </span>
+      <section class="about section-space" id="about" aria-labelledby="about-title">
+        <div class="container about-layout">
+          <div class="section-side"><span class="section-index">01 / VỀ MÌNH</span><span class="side-line"></span><span class="side-caption">Mấy điều nho nhỏ</span></div>
+          <div class="about-content">
+            <div class="section-heading">
+              <p class="eyebrow eyebrow-light">Rất vui vì bạn ghé qua</p>
+              <h2 id="about-title">Mình là Trà Mèo.<br /><em>Cứ gọi mình là Mèo.</em></h2>
             </div>
-
-            <div class="component-grid">
-              <article class="comp-card">
-                <div class="comp-top">
-                  <h4>Window &amp; Nút nổi “M”</h4>
-                  <code>Library:Window(config)</code>
-                </div>
-                <p>
-                  Cửa sổ chính kéo được bằng chuột và chạm cảm ứng, tự khớp <code>ViewportSize</code>. Đi kèm nút tròn
-                  nổi (mặc định <code>"M"</code>) để ẩn/hiện nhanh cùng các hàm <code>Show</code>, <code>Hide</code>,
-                  <code>Toggle</code>, <code>Destroy</code>.
-                </p>
-              </article>
-
-              <article class="comp-card">
-                <div class="comp-top">
-                  <h4>Tab &amp; Label</h4>
-                  <code>window:Tab(name)</code>
-                </div>
-                <p>
-                  Thanh tab bên trái tự cuộn và tự chọn tab đầu tiên. Bên trong mỗi tab hỗ trợ
-                  <code>tab:Label(text)</code> để chia nhóm điều khiển có gạch chân màu nhấn và hàm <code>Set()</code>.
-                </p>
-              </article>
-
-              <article class="comp-card">
-                <div class="comp-top">
-                  <h4>Button</h4>
-                  <code>tab:Button(text, callback)</code>
-                </div>
-                <p>
-                  Nút bấm phản hồi bằng chuyển màu <code>TweenService</code> (0.15 giây), thực thi callback trong
-                  <code>pcall</code> để lỗi bên trong hàm người dùng không làm sập giao diện.
-                </p>
-              </article>
-
-              <article class="comp-card">
-                <div class="comp-top">
-                  <h4>Toggle</h4>
-                  <code>tab:Toggle(text, default, cb)</code>
-                </div>
-                <p>
-                  Công tắc bật/tắt trạng thái <code>boolean</code>, chỉ gọi callback khi giá trị thực sự thay đổi. Trả về
-                  bảng điều khiển gồm <code>Get()</code>, <code>Set(val)</code> và <code>Destroy()</code>.
-                </p>
-              </article>
-
-              <article class="comp-card">
-                <div class="comp-top">
-                  <h4>Dropdown</h4>
-                  <code>tab:Dropdown(text, opts, def, cb)</code>
-                </div>
-                <p>
-                  Danh sách chọn mở rộng ngay trong luồng trang cuộn, hỗ trợ cập nhật danh sách lựa chọn động qua
-                  <code>SetOptions(newOptions, newDefault)</code> mà không cần tạo lại control.
-                </p>
-              </article>
-
-              <article class="comp-card">
-                <div class="comp-top">
-                  <h4>Slider &amp; Notification</h4>
-                  <code>tab:Slider(...) · window:Notify(...)</code>
-                </div>
-                <p>
-                  Thanh trượt kéo mượt kèm ô <code>TextBox</code> nhập số trực tiếp và làm tròn theo <code>step</code>.
-                  <code>window:Notify(title, desc, duration)</code> xếp tối đa 8 thẻ thông báo tự huỷ.
-                </p>
-              </article>
+            <div class="about-columns">
+              <p>Mình là <strong>@meo_mate</strong> — một người thích mày mò, viết code và ngồi bên ấm trà xanh khi thành phố đã dịu tiếng ồn. Góc làm việc này cũng giống mình: vừa đủ yên, vừa đủ tò mò.</p>
+              <p>Ngoài những dòng code, đôi khi mình ghi lại một câu thơ, một ý nghĩ thoáng qua hay cách pha ấm trà hợp vị. Không cần điều gì lớn lao — chỉ là những thứ khiến ngày thường dễ thương hơn một chút.</p>
             </div>
-          </div>
-
-          <!-- Khu vực Demo Tương Tác Đầy Đủ -->
-          <div class="playground-card" id="library-demo" aria-labelledby="demo-heading">
-            <div class="playground-header">
-              <div>
-                <div class="sim-disclaimer">
-                  <span class="sim-pill">Bản mô phỏng trình duyệt</span>
-                  <span>Dựng bằng HTML/CSS/JS để thử hành vi API — không phải môi trường Roblox thật.</span>
-                </div>
-                <h3 id="demo-heading">Thử trực tiếp cửa sổ Mate Cat Library</h3>
-              </div>
-
-              <div class="playground-toolbar">
-                <button class="btn btn-sm btn-outline" id="sb-float-toggle" type="button" aria-pressed="true">
-                  <span class="float-badge" aria-hidden="true">M</span>
-                  <span id="sb-float-label">Ẩn cửa sổ</span>
-                </button>
-                <button class="btn btn-sm btn-ghost" id="sb-reset" type="button">Đặt lại mặc định</button>
-              </div>
-            </div>
-
-            <div class="playground-stage">
-              <!-- Cột trái: Cửa sổ UI mô phỏng chuẩn xác -->
-              <div class="playground-canvas">
-                <div class="sb-toast-stack" id="sb-toast-stack" aria-live="polite"></div>
-
-                <div class="sb-closed-placeholder" id="sb-closed-state" hidden>
-                  <p>Cửa sổ đang tạm ẩn (giống khi bấm nút nổi <code>"M"</code> hoặc gọi <code>window:Hide()</code>).</p>
-                  <button class="btn btn-primary btn-sm" id="sb-reopen-btn" type="button">
-                    Mở lại cửa sổ (window:Show)
-                  </button>
-                </div>
-
-                <div class="mc-window mc-window-sandbox" id="sb-window" aria-label="Cửa sổ demo đầy đủ Mate Cat Library">
-                  <div class="mc-topbar">
-                    <div class="mc-topbar-title">
-                      <span class="mc-live-dot" aria-hidden="true"></span>
-                      <span id="sb-win-title">Mate Cat Library</span>
-                      <span class="mc-ver-tag">v<span data-lib-version>1.2</span></span>
-                    </div>
-                    <button
-                      class="mc-close-btn"
-                      id="sb-close-btn"
-                      type="button"
-                      aria-label="Ẩn cửa sổ mô phỏng (tương đương nút đóng trên thanh tiêu đề)"
-                    >
-                      ×
-                    </button>
-                  </div>
-
-                  <div class="mc-body">
-                    <div class="mc-tabs" role="tablist" aria-label="Các tab trong cửa sổ mô phỏng">
-                      <button
-                        class="mc-tab is-active"
-                        type="button"
-                        role="tab"
-                        id="sb-tab-home"
-                        aria-selected="true"
-                        aria-controls="sb-panel-home"
-                        data-sb-tab="home"
-                      >
-                        Trang chủ
-                      </button>
-                      <button
-                        class="mc-tab"
-                        type="button"
-                        role="tab"
-                        id="sb-tab-player"
-                        aria-selected="false"
-                        aria-controls="sb-panel-player"
-                        tabindex="-1"
-                        data-sb-tab="player"
-                      >
-                        Người chơi
-                      </button>
-                      <button
-                        class="mc-tab"
-                        type="button"
-                        role="tab"
-                        id="sb-tab-theme"
-                        aria-selected="false"
-                        aria-controls="sb-panel-theme"
-                        tabindex="-1"
-                        data-sb-tab="theme"
-                      >
-                        Giao diện
-                      </button>
-                    </div>
-
-                    <div class="mc-pages">
-                      <!-- Tab 1: Trang chủ -->
-                      <div
-                        class="mc-page is-active"
-                        id="sb-panel-home"
-                        role="tabpanel"
-                        aria-labelledby="sb-tab-home"
-                        data-sb-panel="home"
-                      >
-                        <p class="mc-label">TỔNG QUAN TRÀ THẤT</p>
-
-                        <button
-                          class="mc-btn"
-                          type="button"
-                          data-sb-button="Rót trà mời khách"
-                          data-notify-title="Đã rót trà"
-                          data-notify-desc="Mời ngồi — thông báo tự đóng sau 3 giây."
-                        >
-                          <span>Rót trà mời khách</span>
-                          <span class="mc-btn-hint">tab:Button</span>
-                        </button>
-
-                        <button
-                          class="mc-toggle is-on"
-                          id="sb-power"
-                          type="button"
-                          aria-pressed="true"
-                          data-sb-toggle="Tiết kiệm pin"
-                        >
-                          <span class="mc-toggle-label">Tiết kiệm pin</span>
-                          <span class="mc-toggle-right">
-                            <span class="mc-state-text" data-toggle-state>BẬT</span>
-                            <i class="mc-switch" aria-hidden="true"></i>
-                          </span>
-                        </button>
-
-                        <div class="mc-dropdown" data-sb-dropdown="Loại trà">
-                          <button class="mc-drop-trigger" type="button" aria-expanded="false">
-                            <span class="mc-drop-label">Loại trà</span>
-                            <span class="mc-drop-val">
-                              <strong data-drop-current>Trà xanh Thái Nguyên</strong>
-                              <i aria-hidden="true">▾</i>
-                            </span>
-                          </button>
-                          <div class="mc-drop-list" role="listbox" aria-label="Chọn loại trà" hidden>
-                            <button class="mc-drop-opt is-selected" type="button" role="option" aria-selected="true">
-                              Trà xanh Thái Nguyên
-                            </button>
-                            <button class="mc-drop-opt" type="button" role="option" aria-selected="false">
-                              Ô long nướng than
-                            </button>
-                            <button class="mc-drop-opt" type="button" role="option" aria-selected="false">
-                              Phổ nhĩ chín
-                            </button>
-                          </div>
-                        </div>
-
-                        <div class="mc-slider">
-                          <div class="mc-slider-head">
-                            <label for="sb-energy">Mức năng lượng</label>
-                            <input
-                              class="mc-num-input"
-                              id="sb-energy-num"
-                              type="number"
-                              min="0"
-                              max="100"
-                              step="1"
-                              value="68"
-                              aria-label="Nhập trực tiếp mức năng lượng từ 0 đến 100"
-                            />
-                          </div>
-                          <input id="sb-energy" type="range" min="0" max="100" step="1" value="68" />
-                        </div>
-                      </div>
-
-                      <!-- Tab 2: Người chơi -->
-                      <div
-                        class="mc-page"
-                        id="sb-panel-player"
-                        role="tabpanel"
-                        aria-labelledby="sb-tab-player"
-                        data-sb-panel="player"
-                        hidden
-                      >
-                        <p class="mc-label">TÙY CHỌN HIỂN THỊ</p>
-
-                        <button
-                          class="mc-toggle"
-                          type="button"
-                          aria-pressed="false"
-                          data-sb-toggle="Ẩn bảng thông số phụ"
-                        >
-                          <span class="mc-toggle-label">Ẩn bảng thông số phụ</span>
-                          <span class="mc-toggle-right">
-                            <span class="mc-state-text" data-toggle-state>TẮT</span>
-                            <i class="mc-switch" aria-hidden="true"></i>
-                          </span>
-                        </button>
-
-                        <div class="mc-slider">
-                          <div class="mc-slider-head">
-                            <label for="sb-fov">Góc nhìn (FOV)</label>
-                            <input
-                              class="mc-num-input"
-                              id="sb-fov-num"
-                              type="number"
-                              min="60"
-                              max="110"
-                              step="1"
-                              value="75"
-                              aria-label="Nhập trực tiếp góc nhìn từ 60 đến 110"
-                            />
-                          </div>
-                          <input id="sb-fov" type="range" min="60" max="110" step="1" value="75" />
-                        </div>
-
-                        <button
-                          class="mc-btn"
-                          id="sb-notify"
-                          type="button"
-                          data-sb-button="Hiện thông báo thử"
-                          data-notify-title="Thông báo thử"
-                          data-notify-desc="Dựng bằng Instance, xếp tối đa 8 thẻ cùng lúc."
-                        >
-                          <span>Hiện thông báo thử</span>
-                          <span class="mc-btn-hint">window:Notify</span>
-                        </button>
-                      </div>
-
-                      <!-- Tab 3: Giao diện (thử config.Color thật) -->
-                      <div
-                        class="mc-page"
-                        id="sb-panel-theme"
-                        role="tabpanel"
-                        aria-labelledby="sb-tab-theme"
-                        data-sb-panel="theme"
-                        hidden
-                      >
-                        <p class="mc-label">MÀU NHẤN CỬA SỔ (CONFIG.COLOR)</p>
-
-                        <div class="mc-dropdown" data-sb-dropdown="Màu nhấn" id="sb-theme-dropdown">
-                          <button class="mc-drop-trigger" type="button" aria-expanded="false">
-                            <span class="mc-drop-label">config.Color</span>
-                            <span class="mc-drop-val">
-                              <strong data-drop-current>Lime mặc định (198, 242, 78)</strong>
-                              <i aria-hidden="true">▾</i>
-                            </span>
-                          </button>
-                          <div class="mc-drop-list" role="listbox" aria-label="Chọn màu nhấn cửa sổ" hidden>
-                            <button
-                              class="mc-drop-opt is-selected"
-                              type="button"
-                              role="option"
-                              aria-selected="true"
-                              data-theme-preset="lime"
-                            >
-                              Lime mặc định (198, 242, 78)
-                            </button>
-                            <button
-                              class="mc-drop-opt"
-                              type="button"
-                              role="option"
-                              aria-selected="false"
-                              data-theme-preset="amber"
-                            >
-                              Men nâu ấm (229, 163, 75)
-                            </button>
-                            <button
-                              class="mc-drop-opt"
-                              type="button"
-                              role="option"
-                              aria-selected="false"
-                              data-theme-preset="sage"
-                            >
-                              Trà trầm (143, 179, 153)
-                            </button>
-                          </div>
-                        </div>
-
-                        <p class="mc-mini-note">
-                          Trong <code>src/library.lua</code>, không truyền <code>Color</code> sẽ dùng
-                          <code data-lib-theme-rgb>Color3.fromRGB(198, 242, 78)</code> (<code>#C6F24E</code>).
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Cột phải: Nhật ký lệnh Luau tương ứng -->
-              <div class="playground-inspector">
-                <div class="inspector-head">
-                  <span class="inspector-title">Nhật ký lời gọi Luau &amp; Callback</span>
-                  <span class="inspector-status" id="sandbox-status">200 OK · sẵn sàng</span>
-                </div>
-                <pre class="sandbox-log" id="sandbox-log" aria-live="polite" tabindex="0" aria-label="Nhật ký phản hồi khi tương tác demo"></pre>
-                <div class="inspector-foot">
-                  <span>Mỗi thao tác ở cửa sổ bên trái sinh đúng lời gọi tương ứng trong <code>src/library.lua</code>.</span>
-                </div>
-              </div>
-            </div>
-
-            <!-- Ví dụ code ngắn + Copy + Đường dẫn xác nhận -->
-            <div class="snippet-bar">
-              <div class="snippet-head">
-                <div>
-                  <span class="snippet-title">Ví dụ nạp nhanh trong Luau</span>
-                  <span class="snippet-meta">4 dòng · chạy ngay từ điểm cuối công khai</span>
-                </div>
-                <button
-                  class="btn btn-sm btn-primary copy-code-btn"
-                  type="button"
-                  data-copy-target="minimal-lua-code"
-                  aria-label="Sao chép đoạn mã ví dụ ngắn"
-                >
-                  <span data-copy-label>Sao chép mã</span>
-                </button>
-              </div>
-              <pre class="code-block" tabindex="0"><code id="minimal-lua-code">local Library = loadstring(game:HttpGet("https://meo-mate.site/Library"))()
-local window = Library:Window({ Title = "Trà Thất" })
-local tab = window:Tab("Trang chủ")
-
-tab:Button("Rót trà", function()
-    window:Notify("Đã rót", "Mời ngồi.", 3)
-end)</code></pre>
-
-              <div class="resource-links" aria-label="Các liên kết của Mate Cat Library">
-                <a class="btn btn-secondary" href="/Library?preview=1">
-                  Mở trang mô phỏng riêng (<code>?preview=1</code>)
-                </a>
-                <a class="btn btn-outline" href="/Library?raw=1">
-                  Xem bản Luau thô (<code>?raw=1</code>)
-                </a>
-                <a
-                  class="btn btn-outline"
-                  href="https://github.com/Meo73preb/Discord-Bio"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Mã nguồn trên GitHub <span aria-hidden="true">↗</span>
-                </a>
-                <a
-                  class="btn btn-ghost"
-                  href="https://discord.com/users/1159075341227278377"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Hỏi hỗ trợ qua Discord <span aria-hidden="true">↗</span>
-                </a>
-              </div>
-            </div>
-          </div>
-
-          <!-- Giải thích rõ sự khác nhau giữa 3 đường dẫn -->
-          <div class="endpoint-guide" aria-labelledby="endpoint-heading">
-            <h3 id="endpoint-heading">Phân biệt ba chế độ truy cập của <code>/Library</code></h3>
-            <p class="endpoint-intro">
-              Một điểm cuối <code>/Library</code> được Cloudflare Worker tự phân loại theo loại client để vừa dùng được
-              trong script Luau, vừa thân thiện khi mở bằng trình duyệt:
-            </p>
-
-            <div class="endpoint-cards">
-              <article class="endpoint-card">
-                <span class="endpoint-tag">1 · Xem trước trên trình duyệt</span>
-                <h4><code>/Library?preview=1</code></h4>
-                <p>
-                  Khi mở <code>/Library</code> từ trình duyệt (hoặc gắn <code>?preview=1</code>), Worker trả trang HTML
-                  mô phỏng riêng kèm header <code>X-Library-Format: preview</code> để bạn xem bố cục mà không tải nhầm
-                  mã dài.
-                </p>
-                <a class="text-link" href="/Library?preview=1">Mở trang xem trước →</a>
-              </article>
-
-              <article class="endpoint-card">
-                <span class="endpoint-tag">2 · Nội dung Luau thô cho Client</span>
-                <h4><code>GET /Library</code> &amp; <code>?raw=1</code></h4>
-                <p>
-                  Khi gọi bằng <code>game:HttpGet</code> hoặc <code>curl</code> (không mang header điều hướng trình
-                  duyệt), Worker trả trực tiếp mã Luau <code>text/plain; charset=utf-8</code>, không cache
-                  (<code>no-store</code>). Trên trình duyệt, thêm <code>?raw=1</code> để đọc trực tiếp tệp Luau.
-                </p>
-                <a class="text-link" href="/Library?raw=1">Đọc bản Luau thô trên trình duyệt →</a>
-              </article>
-
-              <article class="endpoint-card">
-                <span class="endpoint-tag">3 · Mã nguồn &amp; Tài liệu</span>
-                <h4>Kho GitHub công khai</h4>
-                <p>
-                  Toàn bộ thư viện nằm tại tệp gốc duy nhất <code>src/library.lua</code> trong kho
-                  <code>Meo73preb/Discord-Bio</code> và được đóng gói thẳng vào Worker — đảm bảo API và bản xem trước
-                  không lệch nguồn.
-                </p>
-                <a
-                  class="text-link"
-                  href="https://github.com/Meo73preb/Discord-Bio"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Mở kho GitHub Meo73preb/Discord-Bio ↗
-                </a>
-              </article>
+            <div class="about-traits" aria-label="Những điều Trà Mèo yêu thích">
+              <div class="trait"><span class="trait-symbol">01</span><span><strong>Thích làm</strong><small>Những điều gọn gàng</small></span></div>
+              <div class="trait"><span class="trait-symbol">02</span><span><strong>Hay uống</strong><small>Trà xanh Thái Nguyên</small></span></div>
+              <div class="trait"><span class="trait-symbol">03</span><span><strong>Thường thức</strong><small>Những đêm yên tĩnh</small></span></div>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- ========================================= 3. BẮT ĐẦU SỬ DỤNG -->
-      <section class="section" id="quickstart" aria-labelledby="quickstart-title">
+      <section class="notes section-space" id="notes" aria-labelledby="notes-title">
         <div class="container">
-          <div class="section-header">
-            <span class="section-kicker">Hướng dẫn nhanh · Căn cứ từ <code>src/library.lua</code></span>
-            <h2 id="quickstart-title">Bắt đầu sử dụng trong 4 bước</h2>
-            <p class="section-desc">
-              Các bước dưới đây bám sát API thực tế của Mate Cat Library v<span data-lib-version>1.2</span>. Không cần
-              cài thêm gói phụ thuộc hay tải tệp hình ảnh riêng.
-            </p>
+          <div class="section-intro-row">
+            <div><p class="eyebrow">02 / GHI CHÉP</p><h2 id="notes-title">Vài dòng muốn <em>giữ lại.</em></h2></div>
+            <p class="section-deck">Có những điều chỉ cần viết xuống, rồi để đó. Khi nào thong thả thì quay lại đọc.</p>
           </div>
-
-          <div class="quickstart-layout">
-            <ol class="step-list">
-              <li class="step-card">
-                <span class="step-num">01</span>
-                <div class="step-body">
-                  <h3>Nạp thư viện từ phía Client</h3>
-                  <p>
-                    Tải bảng <code>Library</code> từ điểm cuối <code>https://meo-mate.site/Library</code> (hoặc
-                    <code>require</code> ModuleScript nếu bạn nhúng trực tiếp tệp <code>src/library.lua</code> vào dự
-                    án). Mặc định thư viện gắn giao diện vào <code>Players.LocalPlayer:WaitForChild("PlayerGui")</code>.
-                  </p>
-                </div>
-              </li>
-
-              <li class="step-card">
-                <span class="step-num">02</span>
-                <div class="step-body">
-                  <h3>Khởi tạo cửa sổ <code>Library:Window(config)</code></h3>
-                  <p>
-                    Truyền bảng cấu hình gồm <code>Title</code>, <code>Color</code> (<code>Color3</code>, tùy chọn),
-                    <code>OpenButtonText</code> (chữ trên nút tròn ẩn/hiện, mặc định <code>"M"</code>), hoặc
-                    <code>Parent</code> / <code>DisplayOrder</code> / <code>IgnoreGuiInset</code>. Nếu đã có cửa sổ cũ
-                    đang mở, thư viện tự dọn sạch trước khi tạo cửa sổ mới.
-                  </p>
-                </div>
-              </li>
-
-              <li class="step-card">
-                <span class="step-num">03</span>
-                <div class="step-body">
-                  <h3>Tạo Tab &amp; Nhãn phân mục</h3>
-                  <p>
-                    Gọi <code>local tab = window:Tab("Tên tab")</code> để tạo trang cuộn mới; tab đầu tiên được kích
-                    hoạt tự động. Dùng <code>tab:Label("Tiêu đề nhóm")</code> khi cần tách các cụm chức năng rõ ràng.
-                  </p>
-                </div>
-              </li>
-
-              <li class="step-card">
-                <span class="step-num">04</span>
-                <div class="step-body">
-                  <h3>Thêm Control &amp; Gửi thông báo</h3>
-                  <p>
-                    Gắn <code>Button</code>, <code>Toggle</code>, <code>Dropdown</code> hoặc <code>Slider</code>. Với
-                    <code>Toggle</code>, <code>Dropdown</code> và <code>Slider</code>, bạn có thể giữ lại biến trả về để
-                    đọc/ghi trạng thái bằng <code>:Get()</code> và <code>:Set(...)</code> trong lúc chạy.
-                  </p>
-                </div>
-              </li>
-            </ol>
-
-            <div class="quickstart-code-panel">
-              <div class="snippet-head">
-                <div>
-                  <span class="snippet-title">Ví dụ đầy đủ các thành phần</span>
-                  <span class="snippet-meta">Luau · khớp API v<span data-lib-version>1.2</span></span>
-                </div>
-                <button
-                  class="btn btn-sm btn-primary copy-code-btn"
-                  type="button"
-                  data-copy-target="full-quickstart-code"
-                  aria-label="Sao chép toàn bộ ví dụ bắt đầu nhanh"
-                >
-                  <span data-copy-label>Sao chép ví dụ</span>
-                </button>
-              </div>
-
-              <pre class="code-block code-block-tall" tabindex="0"><code id="full-quickstart-code">-- 1. Nạp thư viện ở phía Client (cần Players.LocalPlayer)
-local Library = loadstring(game:HttpGet("https://meo-mate.site/Library"))()
-
--- 2. Tạo cửa sổ chính (tối đa 500x350, tự co theo khung nhìn)
-local window = Library:Window({
-    Title = "Trà Thất",
-    Color = Color3.fromRGB(198, 242, 78), -- mặc định #C6F24E
-    OpenButtonText = "M",                 -- nút tròn nổi ẩn/hiện nhanh
-})
-
--- 3. Tạo tab và nhãn phân mục
-local homeTab = window:Tab("Trang chủ")
-homeTab:Label("Điều khiển")
-
--- 4. Gắn các control và thông báo
-homeTab:Button("Rót trà", function()
-    window:Notify("Đã rót", "Chén trà đầu tiên đã sẵn sàng.", 3)
-end)
-
-local steamToggle = homeTab:Toggle("Hơi nước", true, function(state)
-    print("Hơi nước:", state)
-end)
-
-local teaDropdown = homeTab:Dropdown(
-    "Loại trà",
-    { "Trà xanh", "Ô long", "Phổ nhĩ" },
-    "Trà xanh",
-    function(selected)
-        print("Loại trà:", selected)
-    end
-)
-
-local tempSlider = homeTab:Slider("Nhiệt độ nước", 60, 100, 78, function(value)
-    print("Nhiệt độ:", value)
-end, 1)</code></pre>
-
-              <div class="tech-caveat" role="note" aria-label="Lưu ý kỹ thuật từ mã nguồn">
-                <strong>Lưu ý kỹ thuật xác thực từ mã nguồn:</strong>
-                <ul>
-                  <li>
-                    Thư viện sử dụng <code>Players.LocalPlayer</code>, <code>UserInputService</code> và
-                    <code>TweenService</code> phía client; nếu truyền <code>UseCoreGui = true</code> mà môi trường không
-                    cho phép <code>CoreGui</code>, thư viện tự lùi về <code>PlayerGui</code>.
-                  </li>
-                  <li>
-                    Ví dụ nạp từ xa dùng <code>loadstring(game:HttpGet(...))()</code>; trong Roblox Studio thuần, bạn có
-                    thể lưu nội dung từ <a href="/Library?raw=1"><code>/Library?raw=1</code></a> thành một
-                    <code>ModuleScript</code> rồi gọi <code>require</code>. Repo hiện chưa công bố danh sách môi trường
-                    executor hay điều kiện giấy phép riêng.
-                  </li>
-                </ul>
-              </div>
-            </div>
+          <div class="quote-grid">
+            <blockquote class="quote-card quote-featured"><span class="quote-mark">“</span><p>Lửa thử vàng, nước sôi thử trà, còn thế sự thì thử lòng người.</p><footer>Ghi chép bên bàn trà <span>— 01</span></footer></blockquote>
+            <blockquote class="quote-card"><span class="quote-mark">“</span><p>Nước sôi trăm độ mới dậy hương trà, lòng người qua giông bão mới thấu chữ bình yên.</p><footer>Ghi chép bên bàn trà <span>— 02</span></footer></blockquote>
           </div>
-        </div>
-      </section>
-
-      <!-- ========================================= 4. HỒ SƠ TRÀ MÈO -->
-      <section class="section section-alt" id="profile" aria-labelledby="profile-title">
-        <div class="container">
-          <div class="section-header">
-            <span class="section-kicker">Người đứng sau dự án</span>
-            <h2 id="profile-title">Trà Mèo — góc làm việc đêm bên ấm trà</h2>
-          </div>
-
-          <div class="profile-grid">
-            <!-- Thẻ giới thiệu + tranh minh họa gốc tea-cat.webp -->
-            <article class="bio-card">
-              <div class="bio-copy">
-                <p class="bio-intro">
-                  Mình là <strong>Trà Mèo</strong> (<code>@meo_mate</code>) — người viết Luau và dựng các mảnh giao diện
-                  nhỏ trên Roblox vào ban đêm.
-                </p>
-                <p>
-                  Góc làm việc này giữ nhịp chậm: một ấm trà xanh Thái Nguyên ở khoảng 78°C, một chú mèo hay nằm cạnh bàn
-                  phím, và những công cụ viết gọn để dùng lâu dài thay vì chạy theo hiệu ứng ồn ào. Ngoài code, mình đôi
-                  khi lưu lại vài dòng thơ và ghi chép ngắn lúc khuya.
-                </p>
-
-                <dl class="bio-tags" aria-label="Thông tin nhanh của Trà Mèo">
-                  <div>
-                    <dt>Công việc</dt>
-                    <dd>Luau · Roblox UI</dd>
-                  </div>
-                  <div>
-                    <dt>Ấm quen</dt>
-                    <dd>Trà xanh Thái Nguyên · 78°C</dd>
-                  </div>
-                  <div>
-                    <dt>Múi giờ</dt>
-                    <dd>Việt Nam (UTC+7)</dd>
-                  </div>
-                </dl>
-              </div>
-
-              <figure class="bio-art">
-                <img
-                  src="/assets/tea-cat.webp"
-                  width="600"
-                  height="750"
-                  loading="lazy"
-                  decoding="async"
-                  alt="Minh họa bàn làm việc với máy tính mở mã nguồn, chén trà xanh bốc khói và chú mèo mướp đang nằm cuộn tròn"
-                />
-                <figcaption>Trà trong ấm, mèo cạnh bàn phím — minh họa gốc của trang.</figcaption>
-              </figure>
-            </article>
-
-            <!-- Thẻ Presence Discord + Spotify trực tiếp từ Lanyard -->
-            <aside class="presence-card" aria-label="Trạng thái Discord trực tiếp của Trà Mèo">
-              <div class="presence-top">
-                <span class="presence-kicker">Discord Presence · Lanyard</span>
-                <span class="presence-sync" id="sync-value" aria-live="polite">Đang kết nối</span>
-              </div>
-
-              <div class="presence-user">
-                <div class="avatar-frame">
-                  <img
-                    id="avatar"
-                    class="avatar"
-                    src="/assets/tea-mark.svg"
-                    width="72"
-                    height="72"
-                    loading="lazy"
-                    decoding="async"
-                    alt="Ảnh đại diện của Trà Mèo"
-                  />
-                  <span id="presence-dot" class="presence-dot offline" role="status" aria-label="Ngoại tuyến"></span>
-                </div>
-                <div class="presence-identity">
-                  <h3 id="display-name" class="presence-name">Trà Mèo</h3>
-                  <p id="handle" class="presence-handle">@meo_mate</p>
-                  <p class="presence-badge-row">
-                    <span class="presence-state-pill" id="status-label">Đang kiểm tra trạng thái</span>
-                  </p>
-                </div>
-              </div>
-
-              <blockquote class="presence-quote" id="custom-status">“Nước sôi rồi nguội. Trà thì vẫn ấm.”</blockquote>
-
-              <dl class="presence-kv">
-                <div class="presence-kv-row">
-                  <dt>Hoạt động</dt>
-                  <dd id="activity-value">Đang chờ dữ liệu</dd>
-                </div>
-                <div class="presence-kv-row">
-                  <dt>Trạng thái kết nối</dt>
-                  <dd id="connect-status">Chờ đồng bộ</dd>
-                </div>
-                <div class="presence-kv-row">
-                  <dt>Cập nhật gần nhất</dt>
-                  <dd id="last-sync" aria-live="polite">Đang đồng bộ</dd>
-                </div>
-              </dl>
-
-              <section
-                id="spotify-widget"
-                class="spotify-box"
-                aria-label="Đang nghe trên Spotify"
-                aria-live="polite"
-                hidden
-              >
-                <div class="spotify-cover">
-                  <img
-                    id="spotify-art"
-                    class="spotify-art"
-                    src="/assets/tea-mark.svg"
-                    width="52"
-                    height="52"
-                    alt="Ảnh bìa bài hát trên Spotify"
-                    loading="lazy"
-                  />
-                </div>
-                <div class="spotify-meta">
-                  <p class="spotify-tag">
-                    <span class="eq is-active" aria-hidden="true"><i></i><i></i><i></i></span>
-                    Đang nghe trên Spotify
-                  </p>
-                  <p id="spotify-title" class="spotify-song">—</p>
-                  <p id="spotify-artist" class="spotify-artist">—</p>
-                  <div
-                    id="spotify-progress"
-                    class="spotify-bar"
-                    role="progressbar"
-                    aria-label="Tiến độ bài hát"
-                    aria-valuemin="0"
-                    aria-valuemax="100"
-                    aria-valuenow="0"
-                  >
-                    <span id="spotify-progress-fill"></span>
-                  </div>
-                  <div class="spotify-times">
-                    <span id="spotify-elapsed">0:00</span>
-                    <span id="spotify-duration">0:00</span>
-                  </div>
-                </div>
-              </section>
-
-              <div class="presence-foot">
-                <div class="uid-group">
-                  <span class="uid-label">Discord ID</span>
-                  <code class="uid-code">1159075341227278377</code>
-                </div>
-                <button class="btn btn-sm btn-outline" id="copy-id" type="button" aria-label="Sao chép Discord ID">
-                  <span>Sao chép ID</span>
-                </button>
-                <span id="copy-feedback" class="sr-only" role="status" aria-live="polite"></span>
-              </div>
-            </aside>
-          </div>
-        </div>
-      </section>
-
-      <!-- ========================================= 5. GHI CHÉP & TÂM NGỮ -->
-      <section class="section" id="notes" aria-labelledby="notes-title">
-        <div class="container">
-          <div class="section-header">
-            <span class="section-kicker">Ghi chép đêm · Đọc khi thong thả</span>
-            <h2 id="notes-title">Tâm ngữ &amp; sổ tay bên bàn trà</h2>
-            <p class="section-desc">
-              Hai câu tâm đắc để ngay ngoài trang; phần thơ và sổ tay chiêm nghiệm được xếp gọn bên dưới để bạn mở đọc
-              khi muốn lắng lại.
-            </p>
-          </div>
-
-          <div class="featured-quotes">
-            <blockquote class="quote-card">
-              <p>“Lửa thử vàng, nước sôi thử trà, còn thế sự thì thử lòng người.”</p>
-              <footer>— Ghi chép bàn trà · Sắc bén &amp; chiêm nghiệm</footer>
-            </blockquote>
-
-            <blockquote class="quote-card">
-              <p>“Nước sôi trăm độ mới dậy hương trà, lòng người trải qua giông bão mới thấu chữ bình yên.”</p>
-              <footer>— Ghi chép bàn trà · Tĩnh tại &amp; buông bỏ</footer>
-            </blockquote>
-          </div>
-
-          <div class="notebook-drawers" aria-label="Sổ tay thơ và ghi chép mở rộng">
+          <div class="notebook-head"><span class="notebook-kicker">SỔ TAY MỞ</span><span class="notebook-note">Chọn một trang để đọc</span></div>
+          <div class="notebook-list">
             <details class="notebook-item">
-              <summary>
-                <span class="notebook-title">Tứ tuyệt đêm khuya · “Nước sôi đánh thức lá trà xanh”</span>
-                <span class="notebook-badge">4 câu thơ</span>
-              </summary>
-              <div class="notebook-content">
-                <blockquote class="poem-lines" aria-label="Bài tứ tuyệt Nước sôi đánh thức lá trà xanh">
-                  <span>Nước sôi đánh thức lá trà xanh,</span>
-                  <span>Khói tỏa sương bay mộng chẳng thành.</span>
-                  <span>Đắng chát đầu môi rồi ngọt hậu,</span>
-                  <span>Trần gian mấy kẻ giữ tâm thanh?</span>
-                </blockquote>
-                <p class="poem-sign">— Trà Mèo · ghi lúc 03:12</p>
-              </div>
+              <summary><span class="notebook-number">01</span><span class="notebook-title">Nước sôi đánh thức lá trà xanh</span><span class="notebook-type">Tứ tuyệt</span><span class="notebook-chevron" aria-hidden="true">+</span></summary>
+              <div class="notebook-content"><blockquote class="poem-lines"><span>Nước sôi đánh thức lá trà xanh,</span><span>Khói tỏa sương bay mộng chẳng thành.</span><span>Đắng chát đầu môi rồi ngọt hậu,</span><span>Trần gian mấy kẻ giữ tâm thanh?</span></blockquote><p class="poem-sign">— Trà Mèo · ghi lúc 03:12</p></div>
             </details>
-
             <details class="notebook-item">
-              <summary>
-                <span class="notebook-title">Sổ tay tâm ngữ &amp; bốn nhịp pha trà</span>
-                <span class="notebook-badge">Ghi chép ngắn</span>
-              </summary>
-              <div class="notebook-content notebook-two-col">
-                <div>
-                  <h3 class="drawer-subhead">Tâm ngữ lưu sổ</h3>
-                  <ul class="note-list">
-                    <li>Nâng chén trà lên là buông xuống muộn phiền; đặt chén trà xuống là nhẹ gánh nhân sinh.</li>
-                    <li>Trà có vị đắng nơi đầu lưỡi nhưng ngọt hậu ở cuống họng, cũng như đời người: qua được cơn bĩ cực mới tới hồi thái lai.</li>
-                    <li>Trong chén trà có cả đất trời, nhưng người tâm động chỉ thấy một vũng nước đục.</li>
-                    <li>Thế gian mượn rượu để quên sầu, kẻ tỉnh táo mượn trà để nhìn thấu.</li>
-                  </ul>
-                </div>
-                <div>
-                  <h3 class="drawer-subhead">Bốn nhịp pha một ấm trà</h3>
-                  <ol class="tea-steps">
-                    <li><strong>01 · Tráng ấm:</strong> Nước sôi tráng qua cho ấm nóng đều và sạch hơi cũ.</li>
-                    <li><strong>02 · Cho trà:</strong> Một nhúm vừa đủ cho dung tích ấm, không nén chặt lá.</li>
-                    <li><strong>03 · Rót ngắt:</strong> Rót thành nhịp nhẹ ở khoảng 78°C để lá trà mở hương từ tốn.</li>
-                    <li><strong>04 · Thưởng trà:</strong> Rót ra chén khi nước vừa tới độ trong xanh.</li>
-                  </ol>
-                </div>
-              </div>
+              <summary><span class="notebook-number">02</span><span class="notebook-title">Bốn nhịp pha một ấm trà</span><span class="notebook-type">Ghi chú nhỏ</span><span class="notebook-chevron" aria-hidden="true">+</span></summary>
+              <div class="notebook-content tea-note-grid"><p><strong>01 · Tráng ấm</strong><br />Làm ấm chén, để hương cũ khẽ rời đi.</p><p><strong>02 · Cho trà</strong><br />Một nhúm vừa đủ, đừng nén lá quá chặt.</p><p><strong>03 · Rót ngắt</strong><br />Rót nhẹ tay để lá trà mở hương từ tốn.</p><p><strong>04 · Thưởng trà</strong><br />Rót ra chén khi nước vừa tới độ trong.</p></div>
             </details>
-
             <details class="notebook-item">
-              <summary>
-                <span class="notebook-title">Bản thảo cũ · Bài thơ mười dòng</span>
-                <span class="notebook-badge">Lưu trữ</span>
-              </summary>
-              <div class="notebook-content">
-                <blockquote class="poem-lines poem-archive" aria-label="Bài thơ mười dòng bản thảo cũ">
-                  <span>Sương khói mờ nhân ảnh,</span>
-                  <span>Đời thực thực hư hư.</span>
-                  <span>Ngươi bảo ta sai trái?</span>
-                  <span>Hãy tự đúng trước dư!</span>
-                  <span>Thật nực cười nhân thế,</span>
-                  <span>Mang hắc ám trong tim.</span>
-                  <span>Lại giương cao lưỡi kiếm,</span>
-                  <span>Đòi diệt sạch bóng đêm?</span>
-                  <span>Sảy chân vào cõi mộng,</span>
-                  <span>Trường sinh hay nấm mồ?</span>
-                </blockquote>
-              </div>
+              <summary><span class="notebook-number">03</span><span class="notebook-title">Một bài thơ cũ, vẫn còn ở đây</span><span class="notebook-type">10 dòng</span><span class="notebook-chevron" aria-hidden="true">+</span></summary>
+              <div class="notebook-content"><blockquote class="poem-lines poem-archive"><span>Sương khói mờ nhân ảnh,</span><span>Đời thực thực hư hư.</span><span>Ngươi bảo ta sai trái?</span><span>Hãy tự đúng trước dư!</span><span>Thật nực cười nhân thế,</span><span>Mang hắc ám trong tim.</span><span>Lại giương cao lưỡi kiếm,</span><span>Đòi diệt sạch bóng đêm?</span><span>Sảy chân vào cõi mộng,</span><span>Trường sinh hay nấm mồ?</span></blockquote></div>
             </details>
           </div>
         </div>
       </section>
 
-      <!-- ========================================= 6. KẾT NỐI & HỖ TRỢ -->
-      <section class="section section-connect" id="connect" aria-labelledby="connect-title">
-        <div class="container">
-          <div class="section-header">
-            <span class="section-kicker">Liên hệ &amp; Mã nguồn</span>
-            <h2 id="connect-title">Kết nối, hỏi đáp hoặc xem mã nguồn</h2>
-            <p class="section-desc">
-              Cần hỏi cách tích hợp Mate Cat Library, báo lỗi callback hay góp ý tính năng mới, bạn có thể nhắn trực tiếp
-              qua Discord hoặc theo dõi kho GitHub.
-            </p>
-          </div>
+      <section class="now-section section-space" id="now" aria-labelledby="now-title">
+        <div class="container now-layout">
+          <div class="now-copy"><p class="eyebrow eyebrow-light">03 / ĐANG LÚC NÀY</p><h2 id="now-title">Vẫn ở đây,<br /><em>chỉ là đang làm gì đó.</em></h2><p>Trạng thái được đồng bộ từ Discord. Nếu mình đang nghe nhạc, bài hát cũng sẽ hiện ở đây.</p><div class="now-footnote"><span class="live-pulse" aria-hidden="true"></span><span>Thông tin cập nhật tự động khi có thể</span></div></div>
+          <article class="presence-card" aria-label="Trạng thái Discord của Trà Mèo">
+            <div class="presence-topline"><span class="presence-label">TRẠNG THÁI TRỰC TUYẾN</span><span id="sync-status" class="sync-status" aria-live="polite">Đang kết nối</span></div>
+            <div class="presence-person">
+              <div class="avatar-wrap"><img id="avatar" src="/assets/tea-mark.svg" width="72" height="72" alt="Ảnh đại diện Trà Mèo" /><span id="presence-dot" class="presence-dot offline" aria-label="Ngoại tuyến"></span></div>
+              <div><h3 id="display-name">Trà Mèo</h3><p id="handle">@meo_mate</p><span id="status-label" class="status-label">Đang kiểm tra trạng thái</span></div>
+              <span class="discord-mark" aria-hidden="true">◉</span>
+            </div>
+            <blockquote id="custom-status" class="custom-status">“Nước sôi rồi nguội. Trà thì vẫn ấm.”</blockquote>
+            <div class="activity-row"><span>Đang làm</span><strong id="activity-value">Đang chờ dữ liệu</strong></div>
+            <section class="spotify-card" id="spotify-widget" aria-label="Đang nghe trên Spotify" aria-live="polite" hidden>
+              <img id="spotify-art" src="/assets/tea-mark.svg" width="52" height="52" alt="Ảnh bìa bài hát" />
+              <div class="spotify-info"><span class="spotify-kicker"><span class="music-icon music-icon-small" aria-hidden="true"><i></i><i></i><i></i></span> ĐANG NGHE</span><strong id="spotify-title">—</strong><span id="spotify-artist">—</span><progress id="spotify-progress" max="100" value="0" aria-label="Tiến độ bài hát"></progress><span class="spotify-time"><span id="spotify-elapsed">0:00</span><span id="spotify-duration">0:00</span></span></div>
+            </section>
+            <div class="presence-bottom"><span>Discord ID <code>1159075341227278377</code></span><button class="copy-button" id="copy-id" type="button"><span>Sao chép ID</span></button><span id="copy-feedback" class="sr-only" role="status" aria-live="polite"></span></div>
+          </article>
+        </div>
+      </section>
 
-          <div class="connect-grid">
-            <article class="connect-card">
-              <div class="connect-card-head">
-                <span class="connect-tag">Hỗ trợ trực tiếp</span>
-                <h3>Discord · <code>@meo_mate</code></h3>
-              </div>
-              <p>
-                Kênh liên lạc chính của Trà Mèo để hỏi về Mate Cat Library, trao đổi Luau/Roblox hoặc trò chuyện thêm.
-                Mở hồ sơ người dùng Discord hoặc sao chép ID bên dưới.
-              </p>
-              <div class="connect-actions">
-                <a
-                  class="btn btn-primary"
-                  href="https://discord.com/users/1159075341227278377"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Mở hồ sơ Discord <span aria-hidden="true">↗</span>
-                </a>
-                <button
-                  class="btn btn-outline copy-text-btn"
-                  type="button"
-                  data-copy-value="1159075341227278377"
-                  aria-label="Sao chép Discord ID 1159075341227278377"
-                >
-                  <span data-copy-label>Chép ID: 1159075341227278377</span>
-                </button>
-              </div>
-            </article>
-
-            <article class="connect-card">
-              <div class="connect-card-head">
-                <span class="connect-tag">Mã nguồn công khai</span>
-                <h3>GitHub · <code>Meo73preb</code></h3>
-              </div>
-              <p>
-                Xem toàn bộ mã nguồn của website <code>meo-mate.site</code>, Worker định tuyến <code>/Library</code> và
-                tệp gốc <code>src/library.lua</code>, hoặc ghé trang cá nhân để xem các script khác.
-              </p>
-              <div class="connect-actions">
-                <a
-                  class="btn btn-secondary"
-                  href="https://github.com/Meo73preb/Discord-Bio"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Mở repo dự án <span aria-hidden="true">↗</span>
-                </a>
-                <a
-                  class="btn btn-outline"
-                  href="https://github.com/Meo73preb"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Hồ sơ GitHub @Meo73preb <span aria-hidden="true">↗</span>
-                </a>
-              </div>
-            </article>
-          </div>
+      <section class="connect section-space" id="connect" aria-labelledby="connect-title">
+        <div class="container connect-panel">
+          <div class="connect-spark" aria-hidden="true">✳</div>
+          <div class="connect-copy"><p class="eyebrow eyebrow-light">04 / GỬI MỘT LỜI CHÀO</p><h2 id="connect-title">Ấm trà còn nóng.<br /><em>Câu chuyện thì luôn mở.</em></h2><p>Nếu có điều gì muốn hỏi, muốn chia sẻ, hay chỉ muốn chào nhau một câu — mình ở đây nhé.</p></div>
+          <div class="connect-actions"><a class="button button-cream" href="https://discord.com/users/1159075341227278377" target="_blank" rel="noopener noreferrer">Tìm mình trên Discord <span aria-hidden="true">↗</span></a><a class="button button-quiet" href="https://github.com/Meo73preb" target="_blank" rel="noopener noreferrer">Ghé GitHub <span aria-hidden="true">↗</span></a></div>
+          <span class="connect-decoration" aria-hidden="true">TRÀ MÈO · UTC+7</span>
         </div>
       </section>
     </main>
 
     <footer class="site-footer">
-      <div class="container footer-inner">
-        <div class="footer-brand">
-          <strong>Trà Mèo · meo-mate.site</strong>
-          <p>
-            Mate Cat Library v<span data-lib-version>1.2</span> — Thư viện UI Luau một tệp cho Roblox · Màu mặc định
-            <code data-lib-theme-hex>#C6F24E</code>.
-          </p>
-          <p class="footer-runtime" id="footer-state">Lanyard / đang kết nối</p>
-        </div>
-
-        <nav class="footer-links" aria-label="Liên kết cuối trang">
-          <a href="#library">Mate Cat Library</a>
-          <a href="#quickstart">Hướng dẫn bắt đầu</a>
-          <a href="/Library?preview=1">Mô phỏng /Library</a>
-          <a href="/Library?raw=1">Mã Luau thô</a>
-          <a href="https://github.com/Meo73preb/Discord-Bio" target="_blank" rel="noopener noreferrer">GitHub Repo ↗</a>
-          <a href="https://discord.com/users/1159075341227278377" target="_blank" rel="noopener noreferrer">Discord ↗</a>
-        </nav>
-      </div>
+      <div class="container footer-inner"><a class="footer-brand" href="#top"><img src="/assets/tea-mark.svg" width="32" height="32" alt="" /><span><strong>Trà Mèo</strong><small>meo-mate.site</small></span></a><p>“Nước sôi rồi nguội. Trà thì vẫn ấm.”</p><div class="footer-links"><a href="#about">Về mình</a><a href="#notes">Ghi chép</a><a href="https://github.com/Meo73preb" target="_blank" rel="noopener noreferrer">GitHub ↗</a></div></div>
     </footer>
-
-    <script src="/scripts/product-data.js?v=20261128-7" defer></script>
-    <script src="/scripts/boot.js?v=20261128-7" defer></script>
-    <script src="/scripts/sandbox.js?v=20261128-7" defer></script>
-    <script src="/scripts/app.js?v=20261128-7" defer></script>
+    <script src="/scripts/boot.js?v=20261129-1" defer></script>
+    <script src="/scripts/app.js?v=20261129-1" defer></script>
   </body>
 </html>

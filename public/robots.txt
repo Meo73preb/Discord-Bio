@@ -1,6 +1,3 @@
 User-agent: *
 Allow: /
-Disallow: /Library
-Disallow: /library.html
-
 Sitemap: https://meo-mate.site/sitemap.xml
