@@ -1,0 +1,20 @@
+{
+  "name": "discord-bio",
+  "version": "3.1.0",
+  "private": true,
+  "description": "Mate Cat Library & Trà Mèo website on Cloudflare Workers Static Assets",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "wrangler dev",
+    "check:routes": "node scripts/check-routes.mjs",
+    "check:deploy": "wrangler deploy --dry-run",
+    "check": "npm run check:routes && npm run check:deploy",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "4.156.1"
+  }
+}

@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#f6f1e7" />
+    <meta name="color-scheme" content="light" />
+    <title>/Library — Mate Cat Library v1.2 · Trang mô phỏng</title>
+    <link rel="icon" type="image/svg+xml" href="/assets/tea-mark.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap"
+    />
+    <link rel="stylesheet" href="/styles/library.css?v=20261128-7" />
+  </head>
+
+  <body>
+    <a class="skip-link" href="#lib-main">Bỏ qua đến nội dung chính</a>
+
+    <header class="preview-header">
+      <div class="preview-container preview-header-inner">
+        <a class="preview-brand" href="/">
+          <span class="preview-back" aria-hidden="true">←</span>
+          <span>Về trang chính Trà Mèo</span>
+        </a>
+        <div class="preview-badges">
+          <span class="badge-sim">HTML Mô phỏng · X-Library-Format: preview</span>
+          <span class="badge-ver">v<span data-lib-version>1.2</span></span>
+        </div>
+      </div>
+    </header>
+
+    <main class="preview-stage" id="lib-main">
+      <div class="preview-container preview-grid">
+        <section class="mock-caption" aria-labelledby="preview-title">
+          <p class="mock-eyebrow">Điểm cuối <code>/Library</code> · chế độ trình duyệt</p>
+          <h1 id="preview-title">Mate Cat Library <span class="ver-pill">v<span data-lib-version>1.2</span></span></h1>
+
+          <p class="mock-lede">
+            Bạn đang xem <strong>trang HTML mô phỏng</strong> (không phải môi trường Roblox thật), được trả về khi mở
+            <code>/Library</code> bằng trình duyệt hoặc bot xem trước. Khi gọi từ <code>game:HttpGet</code> hoặc
+            <code>curl</code>, cùng đường dẫn này trả trực tiếp mã Luau <code>text/plain; charset=utf-8</code>.
+          </p>
+
+          <div class="loadstring-box">
+            <div class="loadstring-head">
+              <span>Lệnh nạp trong Luau (Client)</span>
+              <button class="copy-pill" id="copy-loadstring" type="button" aria-label="Sao chép lệnh loadstring">
+                <span id="copy-loadstring-label">Sao chép</span>
+              </button>
+            </div>
+            <pre class="loadstring-code" tabindex="0"><code id="loadstring-text">local Library = loadstring(game:HttpGet("https://meo-mate.site/Library"))()</code></pre>
+          </div>
+
+          <div class="mock-actions">
+            <a class="mock-button primary" href="/Library?raw=1">Xem bản Luau thô (?raw=1)</a>
+            <a
+              class="mock-button"
+              href="https://github.com/Meo73preb/Discord-Bio"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Mã nguồn GitHub ↗
+            </a>
+            <a class="mock-button" href="/#quickstart">Đọc hướng dẫn 4 bước</a>
+          </div>
+
+          <dl class="spec-list" aria-label="Thông số xác thực từ src/library.lua">
+            <div>
+              <dt>Phiên bản</dt>
+              <dd><code>Library.Version = "<span data-lib-version>1.2</span>"</code></dd>
+            </div>
+            <div>
+              <dt>Theme mặc định</dt>
+              <dd><code data-lib-theme-rgb>Color3.fromRGB(198, 242, 78)</code> (<code data-lib-theme-hex>#C6F24E</code>)</dd>
+            </div>
+            <div>
+              <dt>Kích thước khung</dt>
+              <dd>Tối đa <code>500×350</code>, tự co về tối thiểu <code>260×220</code></dd>
+            </div>
+          </dl>
+        </section>
+
+        <!-- Cửa sổ mô phỏng kéo thả + đóng/mở -->
+        <div class="window-zone">
+          <div class="window-toolbar">
+            <span class="drag-tip">Kéo thanh tiêu đề để di chuyển cửa sổ (trên màn hình rộng)</span>
+            <button class="float-open-btn" id="mock-float-btn" type="button" aria-pressed="true" aria-label="Ẩn hoặc hiện cửa sổ mô phỏng bằng nút nổi M">
+              <span class="float-m" aria-hidden="true">M</span>
+              <span id="mock-float-text">Nút nổi: Đang mở</span>
+            </button>
+          </div>
+
+          <section class="lib-window" id="lib-window" aria-label="Cửa sổ mô phỏng Mate Cat Library 1.2">
+            <div class="lib-topbar" id="lib-handle">
+              <span class="lib-title">
+                Mate Cat Library <em>v<span data-lib-version>1.2</span></em>
+              </span>
+              <button class="lib-close" id="lib-close" type="button" aria-label="Thu nhỏ cửa sổ mô phỏng">×</button>
+            </div>
+
+            <div class="lib-body">
+              <div class="lib-sidebar" role="tablist" aria-label="Tab mô phỏng">
+                <button
+                  class="lib-tab is-active"
+                  type="button"
+                  role="tab"
+                  id="tab-btn-home"
+                  aria-selected="true"
+                  aria-controls="tab-page-home"
+                  data-page="home"
+                >
+                  Trang chủ
+                </button>
+                <button
+                  class="lib-tab"
+                  type="button"
+                  role="tab"
+                  id="tab-btn-player"
+                  aria-selected="false"
+                  aria-controls="tab-page-player"
+                  tabindex="-1"
+                  data-page="player"
+                >
+                  Người chơi
+                </button>
+                <button
+                  class="lib-tab"
+                  type="button"
+                  role="tab"
+                  id="tab-btn-settings"
+                  aria-selected="false"
+                  aria-controls="tab-page-settings"
+                  tabindex="-1"
+                  data-page="settings"
+                >
+                  Cài đặt
+                </button>
+              </div>
+
+              <div class="lib-pages">
+                <div class="lib-page is-active" id="tab-page-home" data-page="home" role="tabpanel" aria-labelledby="tab-btn-home">
+                  <p class="lib-section">Tổng quan</p>
+                  <button class="lib-control" type="button" data-notify="Đã rót|Chén trà đầu tiên đã sẵn sàng.">
+                    <span>Rót chén đầu tiên</span>
+                    <small>tab:Button</small>
+                  </button>
+                  <button
+                    class="lib-toggle is-on"
+                    type="button"
+                    aria-pressed="true"
+                    data-notify="Hơi nước|Đã bật hiệu ứng hơi nước."
+                    data-notify-off="Hơi nước|Đã tắt hiệu ứng hơi nước."
+                  >
+                    <span>Hơi nước</span>
+                    <span class="lib-toggle-side">
+                      <em data-state-label>BẬT</em>
+                      <i aria-hidden="true"></i>
+                    </span>
+                  </button>
+                  <div class="lib-dropdown" data-dropdown>
+                    <button class="lib-drop-head" type="button" aria-expanded="false">
+                      <span>Loại trà</span>
+                      <strong data-drop-value>Trà xanh</strong>
+                      <i aria-hidden="true">▾</i>
+                    </button>
+                    <div class="lib-options" role="listbox" aria-label="Chọn loại trà" hidden>
+                      <button class="lib-option is-selected" type="button" role="option" aria-selected="true">
+                        Trà xanh
+                      </button>
+                      <button class="lib-option" type="button" role="option" aria-selected="false">Ô long</button>
+                      <button class="lib-option" type="button" role="option" aria-selected="false">Phổ nhĩ</button>
+                    </div>
+                  </div>
+                  <div class="lib-slider">
+                    <div class="lib-slider-top">
+                      <label for="temp-range">Nhiệt độ nước</label>
+                      <output id="temp-out" for="temp-range">78°C</output>
+                    </div>
+                    <input id="temp-range" type="range" min="60" max="100" step="1" value="78" />
+                  </div>
+                </div>
+
+                <div class="lib-page" id="tab-page-player" data-page="player" role="tabpanel" aria-labelledby="tab-btn-player" hidden>
+                  <p class="lib-section">Người chơi</p>
+                  <button class="lib-control" type="button" data-notify="Xin chào|Đây là thông báo từ window:Notify.">
+                    <span>Hiện thông báo thử</span>
+                    <small>window:Notify</small>
+                  </button>
+                  <button
+                    class="lib-toggle"
+                    type="button"
+                    aria-pressed="false"
+                    data-notify="Trạng thái|Đang hiển thị bảng phụ."
+                    data-notify-off="Trạng thái|Đã ẩn bảng phụ."
+                  >
+                    <span>Hiển thị bảng phụ</span>
+                    <span class="lib-toggle-side">
+                      <em data-state-label>TẮT</em>
+                      <i aria-hidden="true"></i>
+                    </span>
+                  </button>
+                  <div class="lib-slider">
+                    <div class="lib-slider-top">
+                      <label for="energy-range">Mức năng lượng</label>
+                      <output id="energy-out" for="energy-range">68</output>
+                    </div>
+                    <input id="energy-range" type="range" min="0" max="100" step="1" value="68" />
+                  </div>
+                  <p class="lib-hint">
+                    Thanh trượt và công tắc mô phỏng đúng hành vi của <code>tab:Toggle</code> và <code>tab:Slider</code>.
+                  </p>
+                </div>
+
+                <div class="lib-page" id="tab-page-settings" data-page="settings" role="tabpanel" aria-labelledby="tab-btn-settings" hidden>
+                  <p class="lib-section">Cài đặt giao diện</p>
+                  <div class="lib-dropdown" data-dropdown>
+                    <button class="lib-drop-head" type="button" aria-expanded="false">
+                      <span>Màu nhấn (Color)</span>
+                      <strong data-drop-value>Lime #C6F24E</strong>
+                      <i aria-hidden="true">▾</i>
+                    </button>
+                    <div class="lib-options" role="listbox" aria-label="Chọn màu nhấn" hidden>
+                      <button
+                        class="lib-option is-selected"
+                        type="button"
+                        role="option"
+                        aria-selected="true"
+                        data-window-theme="lime"
+                      >
+                        Lime #C6F24E
+                      </button>
+                      <button
+                        class="lib-option"
+                        type="button"
+                        role="option"
+                        aria-selected="false"
+                        data-window-theme="amber"
+                      >
+                        Men nâu #E5A34B
+                      </button>
+                      <button
+                        class="lib-option"
+                        type="button"
+                        role="option"
+                        aria-selected="false"
+                        data-window-theme="sage"
+                      >
+                        Trà trầm #8FB399
+                      </button>
+                    </div>
+                  </div>
+                  <button class="lib-control" type="button" data-notify="Kiểm tra|Thông báo tự đóng sau 3 giây.">
+                    <span>Kiểm tra thông báo</span>
+                    <small>3s</small>
+                  </button>
+                  <p class="lib-hint">
+                    Bản Luau dùng <code data-lib-theme-rgb>Color3.fromRGB(198, 242, 78)</code> (<code data-lib-theme-hex>#C6F24E</code>) làm màu mặc định.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <div class="mock-reopen" id="mock-reopen" hidden>
+            <p>Cửa sổ mô phỏng đang tạm ẩn.</p>
+            <button type="button" id="mock-reopen-btn">Mở lại cửa sổ (window:Show)</button>
+          </div>
+        </div>
+
+        <aside class="mock-log" aria-label="Nhật ký phản hồi mô phỏng">
+          <div class="mock-log-head">
+            <span>Nhật ký lời gọi Luau <em>(mô phỏng cục bộ)</em></span>
+            <span class="mock-badge">GET /Library → text/plain</span>
+          </div>
+          <pre class="mock-console" id="mock-console" tabindex="0" aria-live="off">[boot] /Library · đang đọc thông số thư viện…</pre>
+          <p class="mock-foot">
+            Phản hồi cho Roblox / API: <code>Content-Type: text/plain; charset=utf-8</code>,
+            <code>X-Library-Format: lua</code>, <code>Cache-Control: no-store</code>. Trình duyệt nhận trang này với
+            <code>X-Library-Format: preview</code>.
+          </p>
+        </aside>
+      </div>
+    </main>
+
+    <div class="mock-toasts" id="mock-toasts" aria-live="polite"></div>
+
+    <script src="/scripts/product-data.js?v=20261128-7" defer></script>
+    <script src="/scripts/library.js?v=20261128-7" defer></script>
+  </body>
+</html>

@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#f6f1e7" />
+    <meta name="color-scheme" content="light" />
+    <title>404 · Không tìm thấy trang — Trà Mèo</title>
+    <link rel="icon" type="image/svg+xml" href="/assets/tea-mark.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap"
+    />
+    <link rel="stylesheet" href="/styles/404.css?v=20261128-7" />
+  </head>
+  <body>
+    <main class="notfound-card">
+      <div class="topline">
+        <span>Trà Mèo · Bàn trà 404</span>
+        <span>HTTP 404 · Không tự chuyển hướng</span>
+      </div>
+
+      <h1>Chén này trống — 404</h1>
+
+      <p class="subtitle">
+        Đường dẫn bạn vừa mở không có trong trang. Bạn có thể quay về trang chính hoặc mở thẳng bản xem trước của Mate
+        Cat Library bên dưới.
+      </p>
+
+      <p class="simulation">
+        <strong>Ghi chú minh bạch:</strong> Khung nhật ký và chuỗi ký tự sau dấu <code>#</code> trên thanh địa chỉ chỉ
+        là hiệu ứng giao diện cục bộ (tự dừng sau 10–21 giây), không có tác vụ quét hay chuyển hướng tự động nào.
+      </p>
+
+      <pre id="terminal" class="terminal" aria-label="Nhật ký mô phỏng" aria-live="off" tabindex="0"></pre>
+
+      <div class="actions">
+        <a class="home-link primary" href="/">Về trang chính</a>
+        <a class="home-link" href="/Library?preview=1">Xem Mate Cat Library</a>
+        <span class="trace-state" id="trace-state" aria-live="off">
+          Hash mô phỏng · <strong id="trace-timer">0,0</strong><span id="trace-suffix">s · 10–21s</span>
+        </span>
+      </div>
+    </main>
+    <script src="/scripts/404.js?v=20261128-7" defer></script>
+  </body>
+</html>
