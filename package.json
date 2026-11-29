@@ -4,12 +4,21 @@
   "private": true,
   "description": "Trang cá nhân Trà Mèo trên Cloudflare Workers Static Assets",
   "type": "module",
-  "engines": { "node": ">=22" },
-  "scripts": {
-    "preview": "node scripts/preview.mjs",
-    "dev": "wrangler dev --ip 0.0.0.0 --port 8787",
-    "check": "node scripts/check-site.mjs",
-    "deploy": "wrangler deploy"
+  "engines": {
+    "node": ">=22"
   },
-  "devDependencies": { "wrangler": "4.156.1" }
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "preview": "node scripts/preview.mjs",
+    "prepreview": "npm run build",
+    "dev": "wrangler dev --ip 0.0.0.0 --port 8787",
+    "predev": "npm run build",
+    "check": "npm run build && node scripts/check-site.mjs",
+    "deploy": "wrangler deploy",
+    "predeploy": "npm run build"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "wrangler": "4.156.1"
+  }
 }

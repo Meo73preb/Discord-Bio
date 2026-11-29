@@ -8,12 +8,13 @@ const read = (file) => readFile(path.join(root, file), "utf8");
 const exists = async (file) => { try { await access(path.join(root, file)); return true; } catch { return false; } };
 const errors = [];
 const fail = (message) => errors.push(message);
-const required = ["public/index.html", "public/404.html", "public/_headers", "public/robots.txt", "public/sitemap.xml", "public/manus-routes.json", "public/assets/tea-cat.webp", "public/assets/tea-mark.svg", "public/assets/bau-troi-moi.mp3", "public/styles/main.css", "public/styles/404.css", "public/scripts/boot.js", "public/scripts/app.js", "src/index.js", "wrangler.jsonc", "README.md"];
+const required = ["public/index.html", "public/404.html", "public/_headers", "public/robots.txt", "public/sitemap.xml", "public/manus-routes.json", "public/assets/tea-cat.webp", "public/assets/tea-mark.svg", "public/assets/discord-mark.svg", "public/assets/bau-troi-moi.mp3", "public/styles/main.min.css", "public/styles/discord-card.min.css", "public/styles/404.css", "public/scripts/boot.min.js", "public/scripts/app.min.js", "src/client/boot.js", "src/client/app.js", "src/styles/main.css", "src/styles/discord-card.css", "scripts/build.mjs", "src/index.js", "package.json", "wrangler.jsonc", "README.md"];
 for (const file of required) if (!(await exists(file))) fail(`Thiếu tệp cần thiết: ${file}`);
 
-const [html, notFound, css, boot, app, worker, headers, wranglerRaw, routeRaw] = await Promise.all([
-  read("public/index.html"), read("public/404.html"), read("public/styles/main.css"), read("public/scripts/boot.js"),
-  read("public/scripts/app.js"), read("src/index.js"), read("public/_headers"), read("wrangler.jsonc"), read("public/manus-routes.json"),
+const [html, notFound, css, bootSource, appSource, bootBundle, appBundle, worker, headers, wranglerRaw, routeRaw] = await Promise.all([
+  read("public/index.html"), read("public/404.html"), read("public/styles/main.min.css"), read("src/client/boot.js"),
+  read("src/client/app.js"), read("public/scripts/boot.min.js"), read("public/scripts/app.min.js"), read("src/index.js"),
+  read("public/_headers"), read("wrangler.jsonc"), read("public/manus-routes.json"),
 ]);
 
 for (const [file, doc] of [["public/index.html", html], ["public/404.html", notFound]]) {
@@ -32,7 +33,7 @@ for (const [file, doc] of [["public/index.html", html], ["public/404.html", notF
     if (!(await exists(relative))) fail(`${file}: không tìm thấy tài nguyên — ${value}`);
   }
   if (/<style[\s>]/i.test(doc)) fail(`${file}: không cho phép CSS nội tuyến.`);
-  if (/<script(?![^>]*\bsrc=)[^>]*>/i.test(doc)) fail(`${file}: không cho phép JavaScript nội tuyến.`);
+  if (/<script(?![^>]*\bsrc=)(?![^>]*\btype=["']application\/json["'])[^>]*>/i.test(doc)) fail(`${file}: không cho phép JavaScript thực thi nội tuyến.`);
   if (/\sstyle=["']/i.test(doc)) fail(`${file}: không cho phép thuộc tính style nội tuyến.`);
 }
 
@@ -41,8 +42,16 @@ for (const requiredText of ["id=\"about\"", "id=\"notes\"", "id=\"now\"", "id=\"
 }
 if (!html.includes("https://meo-mate.site/")) fail("Thiếu canonical domain chính.");
 if (!html.includes("og:image") || !html.includes("twitter:card")) fail("Thiếu metadata chia sẻ mạng xã hội.");
-if (!boot.includes("audio.play()") || !html.includes('preload="none"') || /autoplay/i.test(html)) fail("Nhạc nền phải chỉ phát khi người dùng bấm.");
-if (!app.includes("api.lanyard.rest") || !app.includes("spotify-widget")) fail("Thiếu đồng bộ Discord/Spotify.");
+if (!bootSource.includes("audio.play()") || !html.includes('preload="none"') || /autoplay/i.test(html)) fail("Nhạc nền phải chỉ phát khi người dùng bấm.");
+if (!appSource.includes("api.lanyard.rest") || !appSource.includes("spotify-widget")) fail("Thiếu đồng bộ Discord/Spotify.");
+if (!html.includes('id="discord:component-embed"') || !html.includes("Ghé trang cá nhân") || !html.includes("Gửi lời chào hoặc kết bạn với mình")) fail("Thiếu rich embed hoặc CTA Discord.");
+const embedMatch = html.match(/<script id="discord:component-embed" type="application\/json">([^<]+)<\/script>/);
+try {
+  const embed = JSON.parse(embedMatch?.[1] || "null");
+  if (embed?.component?.type !== 17 || !embed.component.components?.some((component) => component.type === 1 && component.components?.some((button) => button.type === 2 && button.url === "https://meo-mate.site/"))) fail("Cấu trúc Discord component embed không hợp lệ.");
+} catch { fail("Discord component embed không phải JSON hợp lệ."); }
+if (await exists("public/scripts/app.js") || await exists("public/scripts/boot.js") || await exists("public/styles/main.css")) fail("Không được đưa source client vào static root.");
+if (/sourceMappingURL=/.test(`${bootBundle}\n${appBundle}\n${css}`)) fail("Bundle public không được kèm source map.");
 if (/<script(?![^>]*\bsrc=)[^>]*>/i.test(notFound) || /\sstyle=["']/i.test(notFound)) fail("Trang 404 phải tuân thủ CSP không nội tuyến.");
 
 const secretPatterns = [
@@ -71,6 +80,7 @@ for (const file of await walk(root)) {
 const csp = (headers.match(/Content-Security-Policy:\s*(.+)/i) || [])[1] || "";
 if (!csp) fail("Thiếu Content-Security-Policy.");
 if (/unsafe-inline|unsafe-eval/.test(csp)) fail("CSP không được cho phép unsafe-inline hoặc unsafe-eval.");
+if (!csp.includes("script-src-attr 'none'") || !csp.includes("style-src-attr 'none'")) fail("CSP cần chặn thuộc tính script/style nội tuyến.");
 for (const item of ["https://fonts.googleapis.com", "https://fonts.gstatic.com", "https://cdn.discordapp.com", "https://i.scdn.co", "https://api.lanyard.rest"]) {
   if (!csp.includes(item)) fail(`CSP thiếu origin cần thiết ${item}.`);
 }
@@ -90,5 +100,5 @@ if (errors.length) {
   for (const message of errors) console.error(`- ${message}`);
   process.exitCode = 1;
 } else {
-  console.log(`Kiểm tra thành công: ${required.length} tệp, liên kết và fragment, nội dung HTML ban đầu, metadata, CSP, Lanyard/Spotify, nhạc opt-in và cấu hình Worker.`);
+  console.log(`Kiểm tra thành công: ${required.length} tệp, liên kết, rich embed Discord, source ngoài public, bundle minify không source map, metadata, CSP, Lanyard/Spotify, nhạc opt-in và cấu hình Worker.`);
 }

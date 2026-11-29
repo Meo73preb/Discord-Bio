@@ -26,11 +26,13 @@
     <meta name="twitter:description" content="Một góc nhỏ giữa code, trà xanh và những dòng ghi chép lúc đêm yên." />
     <meta name="twitter:image" content="https://meo-mate.site/assets/tea-cat.webp" />
     <meta name="twitter:image:alt" content="Chú mèo cuộn tròn bên laptop và một chén trà xanh" />
+    <script id="discord:component-embed" type="application/json">{"component":{"type":17,"accent_color":5662194,"components":[{"type":9,"components":[{"type":10,"content":"# Trà Mèo\nMột góc nhỏ giữa code, trà xanh và những đêm yên.\n-# [meo-mate.site](https://meo-mate.site) · Việt Nam · UTC+7"}],"accessory":{"type":11,"media":{"url":"https://meo-mate.site/assets/tea-cat.webp"}}},{"type":1,"components":[{"type":2,"style":5,"label":"Ghé trang cá nhân","url":"https://meo-mate.site/"}]}]}}</script>
     <link rel="icon" type="image/svg+xml" href="/assets/tea-mark.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=DM+Serif+Display:ital@0;1&display=swap" />
-    <link rel="stylesheet" href="/styles/main.css?v=20261129-1" />
+    <link rel="stylesheet" href="/styles/main.min.css?v=20261129-2" />
+    <link rel="stylesheet" href="/styles/discord-card.min.css?v=20261129-2" />
     <title>Trà Mèo — Một góc nhỏ của code và trà</title>
   </head>
   <body>
@@ -159,12 +161,12 @@
       <section class="now-section section-space" id="now" aria-labelledby="now-title">
         <div class="container now-layout">
           <div class="now-copy"><p class="eyebrow eyebrow-light">03 / ĐANG LÚC NÀY</p><h2 id="now-title">Vẫn ở đây,<br /><em>chỉ là đang làm gì đó.</em></h2><p>Trạng thái được đồng bộ từ Discord. Nếu mình đang nghe nhạc, bài hát cũng sẽ hiện ở đây.</p><div class="now-footnote"><span class="live-pulse" aria-hidden="true"></span><span>Thông tin cập nhật tự động khi có thể</span></div></div>
-          <article class="presence-card" aria-label="Trạng thái Discord của Trà Mèo">
-            <div class="presence-topline"><span class="presence-label">TRẠNG THÁI TRỰC TUYẾN</span><span id="sync-status" class="sync-status" aria-live="polite">Đang kết nối</span></div>
+          <article class="presence-card" aria-label="Thẻ trạng thái Discord của Trà Mèo">
+            <div class="presence-topline"><span class="presence-label">TRÀ MÈO · DISCORD</span><span id="sync-status" class="sync-status" aria-live="polite">Đang kết nối</span></div>
             <div class="presence-person">
               <div class="avatar-wrap"><img id="avatar" src="/assets/tea-mark.svg" width="72" height="72" alt="Ảnh đại diện Trà Mèo" /><span id="presence-dot" class="presence-dot offline" aria-label="Ngoại tuyến"></span></div>
               <div><h3 id="display-name">Trà Mèo</h3><p id="handle">@meo_mate</p><span id="status-label" class="status-label">Đang kiểm tra trạng thái</span></div>
-              <span class="discord-mark" aria-hidden="true">◉</span>
+              <span class="discord-mark" aria-hidden="true">DISCORD</span>
             </div>
             <blockquote id="custom-status" class="custom-status">“Nước sôi rồi nguội. Trà thì vẫn ấm.”</blockquote>
             <div class="activity-row"><span>Đang làm</span><strong id="activity-value">Đang chờ dữ liệu</strong></div>
@@ -172,6 +174,11 @@
               <img id="spotify-art" src="/assets/tea-mark.svg" width="52" height="52" alt="Ảnh bìa bài hát" />
               <div class="spotify-info"><span class="spotify-kicker"><span class="music-icon music-icon-small" aria-hidden="true"><i></i><i></i><i></i></span> ĐANG NGHE</span><strong id="spotify-title">—</strong><span id="spotify-artist">—</span><progress id="spotify-progress" max="100" value="0" aria-label="Tiến độ bài hát"></progress><span class="spotify-time"><span id="spotify-elapsed">0:00</span><span id="spotify-duration">0:00</span></span></div>
             </section>
+            <a class="presence-discord-link" href="https://discord.com/users/1159075341227278377" target="_blank" rel="noopener noreferrer">
+              <img class="discord-link-icon" src="/assets/discord-mark.svg" width="33" height="33" alt="" />
+              <span class="discord-link-copy"><strong>Mở hồ sơ Discord</strong><small>Gửi lời chào hoặc kết bạn với mình</small></span>
+              <span class="discord-link-arrow" aria-hidden="true">↗</span>
+            </a>
             <div class="presence-bottom"><span>Discord ID <code>1159075341227278377</code></span><button class="copy-button" id="copy-id" type="button"><span>Sao chép ID</span></button><span id="copy-feedback" class="sr-only" role="status" aria-live="polite"></span></div>
           </article>
         </div>
@@ -190,7 +197,7 @@
     <footer class="site-footer">
       <div class="container footer-inner"><a class="footer-brand" href="#top"><img src="/assets/tea-mark.svg" width="32" height="32" alt="" /><span><strong>Trà Mèo</strong><small>meo-mate.site</small></span></a><p>“Nước sôi rồi nguội. Trà thì vẫn ấm.”</p><div class="footer-links"><a href="#about">Về mình</a><a href="#notes">Ghi chép</a><a href="https://github.com/Meo73preb" target="_blank" rel="noopener noreferrer">GitHub ↗</a></div></div>
     </footer>
-    <script src="/scripts/boot.js?v=20261129-1" defer></script>
-    <script src="/scripts/app.js?v=20261129-1" defer></script>
+    <script src="/scripts/boot.min.js?v=20261129-2" defer></script>
+    <script src="/scripts/app.min.js?v=20261129-2" defer></script>
   </body>
 </html>
