@@ -1,8 +1,10 @@
 node_modules/
+apps/vibexloom/node_modules/
+apps/vibexloom/dist/
 .wrangler/
 .dev.vars
 .env
 .env.*
 !.env.example
 .DS_Store
-*.zip
+*.log

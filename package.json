@@ -1,24 +1,17 @@
 {
   "name": "meo-mate-site",
-  "version": "4.0.0",
+  "version": "5.0.0",
   "private": true,
-  "description": "Trang cá nhân Trà Mèo trên Cloudflare Workers Static Assets",
+  "description": "Trang cá nhân Trà Mèo và VibeXloom trên Cloudflare Workers Static Assets",
   "type": "module",
-  "engines": {
-    "node": ">=22"
-  },
+  "engines": { "node": ">=22" },
   "scripts": {
-    "build": "node scripts/build.mjs",
-    "preview": "node scripts/preview.mjs",
-    "prepreview": "npm run build",
-    "dev": "wrangler dev --ip 0.0.0.0 --port 8787",
-    "predev": "npm run build",
-    "check": "npm run build && node scripts/check-site.mjs",
-    "deploy": "wrangler deploy",
-    "predeploy": "npm run build"
+    "build:vibexloom": "npm ci --prefix apps/vibexloom && npm run build --prefix apps/vibexloom",
+    "build": "npm run build:vibexloom && npm run check",
+    "preview": "npm run build && node scripts/preview.mjs",
+    "dev": "npm run build && wrangler dev --ip 0.0.0.0 --port 8787",
+    "check": "node scripts/check-site.mjs",
+    "deploy": "npm run build && wrangler deploy"
   },
-  "devDependencies": {
-    "esbuild": "0.28.2",
-    "wrangler": "4.156.1"
-  }
+  "devDependencies": { "wrangler": "4.173.0" }
 }

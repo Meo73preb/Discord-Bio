@@ -1,0 +1,68 @@
+# Bảo trì meo-mate.site và VibeXloom
+
+## Bố cục repository
+
+```text
+apps/vibexloom/       Nguồn React/TypeScript, Vite và dependency lock
+public/               Tệp tĩnh được Workers phát hành
+  assets/              Hình, biểu tượng và nhạc của trang chính
+  scripts/             Hành vi trang chính
+  styles/              CSS trang chính
+  vibexloom/            Bundle production được build từ apps/vibexloom
+src/index.js           Worker: host allowlist, phương thức và fallback 404
+scripts/               Kiểm tra build và máy chủ preview
+wrangler.jsonc         Binding, static assets, host và routing Worker
+```
+
+Không sửa bundle đã build trong `public/vibexloom/`. Sửa nguồn trong `apps/vibexloom/`, sau đó chạy `npm run build`. Tệp nguồn app không nằm trong thư mục assets mà Wrangler phát hành; Worker chỉ upload `public/`.
+
+## Chỉnh app hoặc giao diện
+
+- Giao diện trang chính: `public/index.html`, `public/styles/main.css` và `public/scripts/`.
+- Giao diện VibeXloom: `apps/vibexloom/src/`.
+- URL gốc của app: `apps/vibexloom/vite.config.ts` có `base: "/vibexloom/"`.
+- App tự thêm hash gốc `#/` nếu người dùng mở `/vibexloom/` mà chưa có fragment.
+- Build app ghi vào `public/vibexloom/`; Vite tắt source map và nén bundle production.
+- Metadata trang chính và app lần lượt nằm ở `public/index.html` và `apps/vibexloom/index.html`.
+
+Sau khi đổi đường dẫn, rà lại `public/manus-routes.json`, canonical URL, sitemap, liên kết điều hướng và kiểm thử.
+
+## Kiểm thử trước khi push
+
+```bash
+npm ci
+npm run build
+npm run dev
+```
+
+Thử các địa chỉ `/`, `/vibexloom/#/`, `/vibexloom` và một đường dẫn không tồn tại. Kiểm tra giao diện ở điện thoại và desktop. `npm run build` sẽ dừng nếu thiếu tệp, route sai, CSP bị nới lỏng cho JavaScript, source map lọt vào bundle hoặc có dấu hiệu bí mật phổ biến.
+
+## Workers Free và static assets
+
+Cấu hình dùng binding `ASSETS`, không dùng database, Durable Objects hay API phía máy chủ. Static asset requests được Cloudflare phục vụ trực tiếp và không tính quota request Worker. `run_worker_first` chỉ gồm trang gốc, app shell và trang 404; không đặt `/*` vì mọi URL khớp mẫu đó sẽ gọi Worker. Mức giới hạn Workers Free được Cloudflare công bố là 100.000 request/ngày và 10 ms CPU cho mỗi lần Worker chạy. Các giới hạn có thể đổi; xem [Workers limits](https://developers.cloudflare.com/workers/platform/limits/) và [Static Assets billing](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/) trước khi thay đổi kiến trúc.
+
+`not_found_handling: "404-page"` để Cloudflare phục vụ `public/404.html` với trạng thái 404. Hash như `#/` không được gửi đến máy chủ, nên không cần fallback SPA cho từng route client-side. Không đổi sang fallback SPA toàn site nếu muốn các URL không tồn tại vẫn trả 404 thật.
+
+## Bảo vệ và giới hạn của mã trình duyệt
+
+Worker chỉ cho phép `meo-mate.site` (và localhost khi phát triển) cùng phương thức GET/HEAD. Static headers đặt CSP, chặn nhúng iframe, hạn chế quyền trình duyệt, MIME sniffing và referrer. CSP cho phép inline style attributes vì một vài thành phần React tạo kích thước động; `script-src` vẫn chỉ cho `'self'` và không bật `unsafe-inline` hoặc `unsafe-eval`. Nếu đổi font, API hoặc CDN, cập nhật CSP tối thiểu cần thiết và chạy kiểm tra lại.
+
+VibeXloom xử lý đầu vào trong trình duyệt, không gửi mã đến Worker. Không đưa secret vào frontend. Minify và tắt source map chỉ làm bundle khó đọc hơn; mọi JavaScript cần chạy trên trình duyệt vẫn có thể được tải và phân tích. Nếu sau này cần giữ kín thuật toán hoặc khóa, phải chuyển phần đó sang xử lý server-side và không bao giờ nhúng khóa vào bundle.
+
+Cloudflare Workers Free không cung cấp một cơ chế mã hóa source frontend thành nội dung bí mật. Không coi minification, CSP hoặc giới hạn host là biện pháp che giấu mã đã gửi cho khách.
+
+## Thay đổi domain hoặc deploy
+
+1. Cập nhật `ALLOWED_HOST` trong `wrangler.jsonc`.
+2. Cập nhật canonical, Open Graph, sitemap và các URL tuyệt đối trong `public/index.html` cùng `apps/vibexloom/index.html`.
+3. Kiểm tra SSL/TLS và cấu hình custom domain trong Cloudflare.
+4. Chạy `npm run build`, sau đó `npm run deploy`.
+
+Không commit API token Cloudflare. Dùng `npx wrangler login` để xác thực trong máy triển khai. HSTS hiện chỉ áp dụng cho host này; chỉ thêm `includeSubDomains` nếu mọi subdomain đều luôn phục vụ HTTPS.
+
+## Tham khảo bảo mật
+
+- [Cloudflare Workers Static Assets routing](https://developers.cloudflare.com/workers/static-assets/routing/)
+- [Cloudflare Static Assets headers](https://developers.cloudflare.com/workers/static-assets/headers/)
+- [Content Security Policy — MDN](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CSP)
+- [Vite build options](https://vite.dev/config/build-options)
