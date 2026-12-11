@@ -41,7 +41,10 @@
     return Number.isFinite(value) && value >= 0 && value <= 1 ? value : 0.35;
   }
   function recallVolume() {
-    try { return safeVolume(Number(localStorage.getItem(VOLUME_KEY))); } catch { return 0.35; }
+    try {
+      const stored = localStorage.getItem(VOLUME_KEY);
+      return stored === null ? 0.35 : safeVolume(Number(stored));
+    } catch { return 0.35; }
   }
   function saveVolume(value) {
     try { localStorage.setItem(VOLUME_KEY, String(value)); } catch { /* Storage có thể bị chặn. */ }

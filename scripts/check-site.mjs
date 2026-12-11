@@ -58,6 +58,7 @@ if (!html.includes('href="/vibexloom/#/"')) fail("Trang chính thiếu liên k�
 if (!html.includes("https://meo-mate.site/")) fail("Thiếu canonical domain chính.");
 if (!html.includes("og:image") || !html.includes("twitter:card")) fail("Thiếu metadata chia sẻ mạng xã hội.");
 if (!boot.includes("audio.play()") || !html.includes('preload="none"') || /autoplay/i.test(html)) fail("Nhạc nền phải chỉ phát khi người dùng bấm.");
+if (!boot.includes("return stored === null ? 0.35 : safeVolume(Number(stored))")) fail("Âm lượng nhạc nền phải mặc định 35% khi chưa lưu thiết lập.");
 if (!app.includes("api.lanyard.rest") || !app.includes("spotify-widget")) fail("Thiếu đồng bộ Discord/Spotify.");
 if (/<script(?![^>]*\bsrc=)[^>]*>/i.test(notFound) || /\sstyle=["']/i.test(notFound)) fail("Trang 404 phải tuân thủ CSP không nội tuyến.");
 if (!appHtml.includes("meo-mate.site/vibexloom/")) fail("Thiếu canonical URL cho app.");

@@ -29,6 +29,12 @@ Không sửa bundle đã build trong `public/vibexloom/`. Sửa nguồn trong `a
 
 Sau khi đổi đường dẫn, rà lại `public/manus-routes.json`, canonical URL, sitemap, liên kết điều hướng và kiểm thử.
 
+## Nhạc nền và archive obfuscator
+
+`public/scripts/boot.js` phát nhạc sau thao tác bấm của người dùng. Khi chưa có giá trị trong `localStorage`, âm lượng mặc định là 35%; giá trị 0 đã lưu vẫn giữ trạng thái tắt tiếng. `scripts/check-site.mjs` khóa hành vi mặc định này. Tệp MP3 hiện tại giải mã được và được phục vụ với MIME `audio/mpeg`.
+
+Archive Python mới là một obfuscator Python chạy qua PyScript/Pyodide; nó không có bộ chuyển đổi JavaScript sang Python. Stub đầu ra giải nén marshal rồi gọi `exec`, và có kiểm tra hook/debugger. Không nhập loader hoặc kiểm tra chống phân tích đó vào frontend. PyScript/Pyodide còn cần `unsafe-eval`, trái với CSP hiện hành. Nếu bổ sung converter, phải giới hạn và công bố cú pháp được hỗ trợ, không thực thi mã nguồn đầu vào.
+
 ## Thẻ Discord — giữ nguyên nội dung
 
 Discord component embed (`script#discord:component-embed`) và liên kết hồ sơ (`.presence-discord-link`) được khôi phục từ commit `7199bbe77e4182bf9a9d16e543e3c97faf2da11d`. Không sửa nội dung, ID, URL, nhãn, màu hoặc hình của hai block này. `scripts/check-site.mjs` khóa hash để phát hiện mọi thay đổi ngoài ý muốn. Chỉ thay đổi khi Phúc yêu cầu rõ ràng.
