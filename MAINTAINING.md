@@ -49,6 +49,8 @@ Worker chỉ cho phép `meo-mate.site` (và localhost khi phát triển) cùng p
 
 VibeXloom xử lý đầu vào trong trình duyệt, không gửi mã đến Worker. Không đưa secret vào frontend. Minify và tắt source map chỉ làm bundle khó đọc hơn; mọi JavaScript cần chạy trên trình duyệt vẫn có thể được tải và phân tích. Nếu sau này cần giữ kín thuật toán hoặc khóa, phải chuyển phần đó sang xử lý server-side và không bao giờ nhúng khóa vào bundle.
 
+Bản generator deep-weave có thể xuất Python chứa payload đã biến đổi và thực thi payload đó khi người dùng chạy file xuất. Chỉ chạy output từ nguồn bạn tin cậy. Self-test trong trình duyệt kiểm tra tính lặp lại, shard round-trip, bộ lọc và giới hạn cấu trúc; nó không chạy CPython. Trong đợt tích hợp này, output các tier được kiểm tra bằng `ast.parse` nhưng không được thực thi.
+
 Cloudflare Workers Free không cung cấp một cơ chế mã hóa source frontend thành nội dung bí mật. Không coi minification, CSP hoặc giới hạn host là biện pháp che giấu mã đã gửi cho khách.
 
 ## Thay đổi domain hoặc deploy

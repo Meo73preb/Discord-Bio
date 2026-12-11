@@ -1,6 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowUpRight, Check, Menu, ShieldCheck, Sparkles, X } from "lucide-react";
-import { generate, formatBytes, randomSeed, type LoomResult, type Mode } from "@/lib/loom";
+import {
+  generate,
+  formatBytes,
+  randomSeed,
+  type LoomResult,
+  type Mode,
+  type WeaveTier,
+} from "@/lib/loom";
 import { DEFAULT_PRESET, PAYLOAD_PRESETS } from "@/data/presets";
 import { MODULE_FILES } from "@/data/modules";
 import { NAV_ITEMS, Sidebar, TopBar, Wordmark, type NavKey } from "@/components/Chrome";
@@ -16,7 +23,17 @@ interface ToastState {
   message: string;
 }
 
-const INITIAL_OPTIONS = { seed: 7, maxDepth: 4, inlineBudget: 6, mode: "dag-exec" as Mode };
+const INITIAL_OPTIONS = {
+  seed: 7,
+  maxDepth: 4,
+  inlineBudget: 6,
+  mode: "dag-exec" as Mode,
+  weaveTier: "mba-entangled" as WeaveTier,
+  mbaDepth: 2,
+  shardCount: 3,
+  zCombinatorLoop: true,
+  codeIntegritySalt: true,
+};
 
 export default function App() {
   const [source, setSource] = useState(DEFAULT_PRESET.source);
@@ -25,6 +42,11 @@ export default function App() {
   const [maxDepth, setMaxDepth] = useState(INITIAL_OPTIONS.maxDepth);
   const [inlineBudget, setInlineBudget] = useState(INITIAL_OPTIONS.inlineBudget);
   const [mode, setMode] = useState<Mode>(INITIAL_OPTIONS.mode);
+  const [weaveTier, setWeaveTier] = useState<WeaveTier>(INITIAL_OPTIONS.weaveTier);
+  const [mbaDepth, setMbaDepth] = useState(INITIAL_OPTIONS.mbaDepth);
+  const [shardCount, setShardCount] = useState(INITIAL_OPTIONS.shardCount);
+  const [zCombinatorLoop, setZCombinatorLoop] = useState(INITIAL_OPTIONS.zCombinatorLoop);
+  const [codeIntegritySalt, setCodeIntegritySalt] = useState(INITIAL_OPTIONS.codeIntegritySalt);
   const [checksOn, setChecksOn] = useState(true);
   const [result, setResult] = useState<LoomResult>(() => generate(DEFAULT_PRESET.source, INITIAL_OPTIONS));
   const [pending, setPending] = useState(false);
@@ -35,8 +57,18 @@ export default function App() {
   const toastTimer = useRef<number | null>(null);
 
   const options = useMemo(
-    () => ({ seed, maxDepth, inlineBudget, mode }),
-    [seed, maxDepth, inlineBudget, mode],
+    () => ({
+      seed,
+      maxDepth,
+      inlineBudget,
+      mode,
+      weaveTier,
+      mbaDepth,
+      shardCount,
+      zCombinatorLoop,
+      codeIntegritySalt,
+    }),
+    [seed, maxDepth, inlineBudget, mode, weaveTier, mbaDepth, shardCount, zCombinatorLoop, codeIntegritySalt],
   );
 
   const preset = PAYLOAD_PRESETS.find((item) => item.id === presetId) ?? DEFAULT_PRESET;
@@ -60,11 +92,11 @@ export default function App() {
   }, [source, options]);
 
   const weaveNow = useCallback(() => {
-    const next = generate(source, { seed, maxDepth, inlineBudget, mode });
+    const next = generate(source, options);
     setResult(next);
     setPending(false);
     notify(`Woven · seed ${next.seed} · ${formatBytes(next.stats.bytes)}`);
-  }, [source, seed, maxDepth, inlineBudget, mode, notify]);
+  }, [source, options, notify]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -97,7 +129,7 @@ export default function App() {
 
   const handleTab = (next: InspectorTab) => {
     setTab(next);
-    setActiveNav(next === "ast" ? "pipeline" : next);
+    setActiveNav(next === "ast" || next === "deep" ? "workbench" : next);
   };
 
   const handlePreset = (id: string) => {
@@ -114,6 +146,11 @@ export default function App() {
     setMaxDepth(INITIAL_OPTIONS.maxDepth);
     setInlineBudget(INITIAL_OPTIONS.inlineBudget);
     setMode(INITIAL_OPTIONS.mode);
+    setWeaveTier(INITIAL_OPTIONS.weaveTier);
+    setMbaDepth(INITIAL_OPTIONS.mbaDepth);
+    setShardCount(INITIAL_OPTIONS.shardCount);
+    setZCombinatorLoop(INITIAL_OPTIONS.zCombinatorLoop);
+    setCodeIntegritySalt(INITIAL_OPTIONS.codeIntegritySalt);
     setChecksOn(true);
     setSource(DEFAULT_PRESET.source);
     setPresetId(DEFAULT_PRESET.id);
@@ -180,11 +217,11 @@ export default function App() {
                   </span>
                   <DotSeparator />
                   <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-faint">
-                    build 0.9.4
+                    build 2.0 · deep
                   </span>
                   <DotSeparator />
                   <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-faint">
-                    DAG → IR → lowering
+                    MBA → shards → loader
                   </span>
                 </div>
                 <h1 className="mt-2.5 max-w-[720px] text-balance font-display text-[38px] leading-[0.94] tracking-[-0.025em] text-ink sm:text-[48px] xl:text-[52px]">
@@ -208,8 +245,8 @@ export default function App() {
                   </span>
                 </h1>
                 <p className="mt-3 max-w-[610px] text-[12.5px] leading-relaxed text-muted sm:text-[13px]">
-                  A deterministic DAG → IR → polymorphic lowering pass. Each seed reshapes the
-                  expression tree while the payload, stdout and return values stay put.
+                  A deterministic DAG → IR → deep-weave pass: MBA key glyphs, chunked ARX shards and a
+                  runtime-linked salt. Each seed reshapes the tree while payload behaviour stays fixed.
                 </p>
                 <div className="mt-4 flex flex-wrap items-center gap-1.5">
                   <Badge tone="outline" className="px-2 py-1 text-[8.5px]">
@@ -222,7 +259,10 @@ export default function App() {
                     <Check size={9} /> builtins dict / module
                   </Badge>
                   <Badge tone="lime" className="px-2 py-1 text-[8.5px]">
-                    seed-deterministic
+                    MBA · {result.shards.length || 1} shards
+                  </Badge>
+                  <Badge tone="outline" className="px-2 py-1 text-[8.5px]">
+                    <Check size={9} /> runtime salt
                   </Badge>
                 </div>
               </div>
@@ -308,6 +348,19 @@ export default function App() {
                 maxDepth={maxDepth}
                 inlineBudget={inlineBudget}
                 mode={mode}
+                weaveTier={weaveTier}
+                mbaDepth={mbaDepth}
+                shardCount={shardCount}
+                zCombinatorLoop={zCombinatorLoop}
+                codeIntegritySalt={codeIntegritySalt}
+                onWeaveTier={(value) => {
+                  setWeaveTier(value);
+                  notify(`Tier · ${value === "classic" ? "classic v1" : value === "mba-entangled" ? "MBA entangled" : "multi-stage VM"}`);
+                }}
+                onMbaDepth={setMbaDepth}
+                onShardCount={setShardCount}
+                onZCombinator={setZCombinatorLoop}
+                onIntegritySalt={setCodeIntegritySalt}
                 checksOn={checksOn}
                 signature={signature}
                 pending={pending}
@@ -402,11 +455,11 @@ export default function App() {
               <Wordmark compact />
               <span className="hidden h-4 border-l border-line sm:block" />
               <span className="hidden text-[10px] text-muted sm:block">
-                polymorphic expression studio
+                deep-weave expression studio
               </span>
             </div>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[8.5px] uppercase tracking-[0.08em] text-faint">
-              <span>build 0.9.4</span>
+              <span>build 2.0 · deep</span>
               <span className="text-line-strong">·</span>
               <span>python 3.10 – 3.13</span>
               <span className="text-line-strong">·</span>

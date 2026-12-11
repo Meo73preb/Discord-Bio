@@ -17,10 +17,10 @@ export type NavKey = "workbench" | "pipeline" | "checks" | "modules" | "benchmar
 
 export const NAV_ITEMS: { key: NavKey; label: string; icon: typeof GitBranch; hint: string }[] = [
   { key: "workbench", label: "Workbench", icon: LayoutDashboard, hint: "weave" },
-  { key: "pipeline", label: "Pipeline", icon: GitBranch, hint: "DAG" },
+  { key: "pipeline", label: "Pipeline", icon: GitBranch, hint: "IR" },
   { key: "checks", label: "Verification", icon: FlaskConical, hint: "suite" },
   { key: "modules", label: "Modules", icon: FileCode2, hint: "5" },
-  { key: "benchmark", label: "Benchmarks", icon: Gauge, hint: "seed" },
+  { key: "benchmark", label: "Benchmarks", icon: Gauge, hint: "v2" },
 ];
 
 export function Wordmark({ compact = false }: { compact?: boolean }) {
@@ -144,12 +144,12 @@ export function Sidebar({
           <div className="relative">
             <div className="flex items-center justify-between">
               <Badge tone="lime" className="px-2 py-0.5 text-[8.5px]">
-                Build 0.9.4
+                Build 2.0 deep
               </Badge>
               <Sparkles size={12} className="text-moss" />
             </div>
             <p className="mt-2.5 text-[11px] leading-relaxed text-ink-soft">
-              Deterministic DAG weaving with a bounded lowering pass.
+              MBA-entangled shards with a bounded staged loader.
             </p>
             <div className="mt-3 flex items-center justify-between border-t border-line/80 pt-2">
               <span className="font-mono text-[9px] uppercase tracking-[0.1em] text-faint">

@@ -14,6 +14,7 @@ export function ContractSnapshot({
 }) {
   const coverage = getCoverage(result.source);
   const command = `python cli.py payload.py --seed ${result.seed} --max-depth ${result.options.maxDepth} --inline-budget ${result.options.inlineBudget} --mode ${result.mode} --check`;
+  const deepConfig = `tier=${result.options.weaveTier} · mba=${result.options.mbaDepth} · shards=${result.options.shardCount} · salt=${result.options.codeIntegritySalt ? "on" : "off"} · z=${result.options.zCombinatorLoop ? "on" : "off"}`;
 
   const rows = [
     {
@@ -36,6 +37,16 @@ export function ContractSnapshot({
       value: `${coverage.unicode ? "Unicode" : "ASCII"} · ${coverage.empty ? "empty" : "no empty"}`,
       ok: coverage.unicode || coverage.empty,
     },
+    {
+      label: "Shard schedule replay",
+      value: `${result.shards.length} shards · ${result.integrity.roundTrip ? "match" : "differs"}`,
+      ok: result.integrity.roundTrip,
+    },
+    {
+      label: "Parser + stack budget",
+      value: `${result.budget.estStack}/${result.budget.maxEstStack}`,
+      ok: result.budget.parserSafe,
+    },
   ];
 
   return (
@@ -52,7 +63,7 @@ export function ContractSnapshot({
                 Behaviour snapshot
               </h2>
               <Badge tone="lime" className="px-2 py-0.5 text-[8.5px]">
-                3 seeds
+                3 seeds · v2
               </Badge>
             </div>
           </div>
@@ -116,6 +127,9 @@ export function ContractSnapshot({
             </div>
             <p className="mt-2 text-[9.5px] leading-relaxed text-muted">
               Each seed reorders independent nodes and re-rolls lowering shapes. Parity stays fixed.
+            </p>
+            <p className="mt-1.5 rounded border border-line/80 bg-paper-2/40 px-1.5 py-1 font-mono text-[7.5px] leading-relaxed text-faint">
+              v2 build · {deepConfig}
             </p>
           </div>
 

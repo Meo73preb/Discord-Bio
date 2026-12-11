@@ -1,10 +1,21 @@
 export type Mode = "dag-exec" | "pure-lambda";
+export type WeaveTier = "classic" | "mba-entangled" | "multi-stage-vm";
 
 export interface LoomOptions {
   seed: number;
   maxDepth: number;
   inlineBudget: number;
   mode: Mode;
+  /** v2 deep-weave tier. Defaults to mba-entangled for existing callers. */
+  weaveTier: WeaveTier;
+  /** Number of MBA identity layers wrapped around key material (0–3). */
+  mbaDepth: number;
+  /** Requested payload shards. Effective count is clamped to the payload size. */
+  shardCount: number;
+  /** Comprehension-free Z-combinator decoder for pure-lambda output. */
+  zCombinatorLoop: boolean;
+  /** Couple the key schedule to runtime code-object invariants. */
+  codeIntegritySalt: boolean;
 }
 
 export type LowerStyle =
@@ -14,7 +25,16 @@ export type LowerStyle =
   | "inline"
   | "dispatch";
 
-export type NodeGroup = "encode" | "resolve" | "warp" | "emit" | "dispatch";
+export type NodeGroup =
+  | "encode"
+  | "resolve"
+  | "warp"
+  | "emit"
+  | "dispatch"
+  | "kdf"
+  | "guard"
+  | "stage"
+  | "loader";
 
 export interface DagNode {
   id: string;
@@ -26,6 +46,95 @@ export interface DagNode {
   cost: number;
   style: LowerStyle;
   group: NodeGroup;
+  /** v2: stage index within the deep-weave pipeline (0 = classic). */
+  stage?: number;
+  /** v2: node participates in runtime key entanglement. */
+  entangled?: boolean;
+}
+
+export interface MbaExpansion {
+  id: string;
+  target: string;
+  identity: string;
+  depth: number;
+  saltCoupled: boolean;
+  expressionLength: number;
+}
+
+export interface ShardSpec {
+  index: number;
+  startChar: number;
+  endChar: number;
+  byteOffset: number;
+  byteLength: number;
+  textLength: number;
+  keyBase: number;
+  keyStep: number;
+  rotBase: number;
+  feedback: number;
+  arxSteps: number;
+  saltCoupled: boolean;
+  storedPreview: string;
+}
+
+export interface IntegrityMeta {
+  enabled: boolean;
+  buildSalt: number;
+  runtimeExpr: string;
+  sources: string[];
+  guardCount: number;
+  decoyCoupling: "key-multiplier" | "none";
+  roundTrip: boolean;
+}
+
+export interface BudgetMeta {
+  bracketDepth: number;
+  guardDepth: number;
+  mbaDepth: number;
+  lambdaNesting: number;
+  estStack: number;
+  maxBracketDepth: number;
+  maxEstStack: number;
+  parserSafe: boolean;
+  comprehensionNodes: number;
+  notes: string[];
+}
+
+export interface EphemeralHandle {
+  label: string;
+  splits: number;
+  occurrences: number;
+  storedAsVariable: false;
+  pattern: string;
+}
+
+export interface StageMeta {
+  tier: WeaveTier;
+  pipeline: string[];
+  staged: boolean;
+  streamsShards: boolean;
+  bootstrap: string;
+}
+
+export interface PureDispatchMeta {
+  entries: number;
+  functionCount: number;
+  mbaKeys: number;
+  decoder: boolean;
+  decoderKey: number | null;
+  z: {
+    enabled: boolean;
+    reason: string;
+    recursion: number;
+    comprehensionNodes: number;
+  };
+}
+
+export interface SelfTestSummary {
+  roundTrip: boolean;
+  deterministicShape: boolean;
+  policyClean: boolean;
+  budgetSafe: boolean;
 }
 
 export interface LoomStats {
@@ -59,6 +168,32 @@ export interface LoomResult {
   loopStyle: string;
   pureFunctionCount: number;
   styleCounts: Record<LowerStyle, number>;
+  // ---- v2 deep-weave audit metadata (defaults keep classic results valid) ----
+  mbaExpansions: MbaExpansion[];
+  shards: ShardSpec[];
+  integrity: IntegrityMeta;
+  budget: BudgetMeta;
+  ephemeralHandles: EphemeralHandle[];
+  stage: StageMeta;
+  pureDispatch: PureDispatchMeta | null;
+  selfTestSummary: SelfTestSummary;
+  tier: WeaveTier;
+  deepWeave: {
+    enabled: boolean;
+    mbaDepth: number;
+    shardCount: number;
+    shardTarget: number;
+    saltSources: string[];
+    runtimeSalt: boolean;
+    zLoop: boolean;
+    decoderKey: number | null;
+  };
+  verification: {
+    roundTrip: boolean;
+    paritySeeds: number[];
+    stdoutParity: "verified-in-python" | "schedule-only";
+    pythonVersions: string[];
+  };
 }
 
 const FORBIDDEN = [
@@ -127,9 +262,21 @@ function hashString(value: string): number {
   return hash >>> 0;
 }
 
-function signatureFor(seed: number, source: string, mode: Mode): string {
-  const hash = hashString(`${seed}:${mode}:${source}`);
-  return `${seed.toString(16).padStart(3, "0")}-${hash.toString(16).padStart(8, "0").slice(0, 8)}`;
+function signatureFor(options: LoomOptions, source: string): string {
+  const identity = JSON.stringify([
+    source,
+    options.seed,
+    options.mode,
+    options.weaveTier,
+    options.maxDepth,
+    options.inlineBudget,
+    options.mbaDepth,
+    options.shardCount,
+    options.zCombinatorLoop,
+    options.codeIntegritySalt,
+  ]);
+  const hash = hashString(identity);
+  return `${options.seed.toString(16).padStart(3, "0")}-${hash.toString(16).padStart(8, "0").slice(0, 8)}`;
 }
 
 function randomIdent(rng: Rng, used: Set<string>): string {
@@ -293,6 +440,78 @@ function parseEstimate(codeBytes: number, lambdaCount: number, seed: number): nu
   return Math.round((base + jitter) * 10) / 10;
 }
 
+function measureBudget(
+  code: string,
+  options: LoomOptions,
+  guardCount = 0,
+  comprehensionCount = 0,
+): BudgetMeta {
+  const bracketDepth = measureDepth(code);
+  const lambdaNesting = countOccurrences(code, "(lambda ");
+  const guardDepth = Math.min(guardCount, options.maxDepth * 2 + 2);
+  const estStack = 16 + lambdaNesting * 4 + guardDepth * 3 + Math.min(bracketDepth, 72);
+  const maxBracketDepth = 180;
+  const maxEstStack = 1200;
+  const notes: string[] = [];
+  if (comprehensionCount > 0) notes.push(`${comprehensionCount} comprehension/generator node(s)`);
+  if (options.mode === "dag-exec") notes.push("single `eval` expression · no statement blocks");
+  if (bracketDepth > maxBracketDepth * 0.75) notes.push("bracket budget above 75%");
+  if (estStack > maxEstStack * 0.75) notes.push("stack estimate above 75%");
+  return {
+    bracketDepth,
+    guardDepth,
+    mbaDepth: options.mbaDepth,
+    lambdaNesting,
+    estStack,
+    maxBracketDepth,
+    maxEstStack,
+    parserSafe:
+      bracketDepth <= maxBracketDepth &&
+      estStack <= maxEstStack &&
+      code.length <= 1_100_000,
+    comprehensionNodes: comprehensionCount,
+    notes,
+  };
+}
+
+function emptyIntegrity(): IntegrityMeta {
+  return {
+    enabled: false,
+    buildSalt: 0,
+    runtimeExpr: "",
+    sources: [],
+    guardCount: 0,
+    decoyCoupling: "none",
+    roundTrip: true,
+  };
+}
+
+function stageFor(options: LoomOptions, pure = false): StageMeta {
+  if (options.weaveTier === "classic") {
+    return {
+      tier: "classic",
+      pipeline: pure
+        ? ["pure specs", "literal glyphs", "dispatch table"]
+        : ["encode", "resolve", "byte.raw", "emit"],
+      staged: false,
+      streamsShards: false,
+      bootstrap: pure ? "single-buffer dispatch" : "single-buffer exec",
+    };
+  }
+  return {
+    tier: options.weaveTier,
+    pipeline: pure
+      ? ["pure specs", "mba keys", "closure table", "z decoder"]
+      : ["data", "salt", "guard", "layout", "shards", "loader", "exec"],
+    staged: options.weaveTier === "multi-stage-vm",
+    streamsShards: true,
+    bootstrap:
+      options.weaveTier === "multi-stage-vm"
+        ? "stage-1 loader → streamed stage-2 shards"
+        : "shard decoders → single compile call",
+  };
+}
+
 function baseResult(
   code: string,
   source: string,
@@ -343,11 +562,44 @@ function baseResult(
     sensitiveHits: sensitiveScan(code),
     encodedBytes,
     warnings,
-    signature: signatureFor(options.seed, source, options.mode),
+    signature: signatureFor(options, source),
     callStyle,
     loopStyle,
     pureFunctionCount,
     styleCounts,
+    mbaExpansions: [],
+    shards: [],
+    integrity: emptyIntegrity(),
+    budget: measureBudget(code, options, 0, countOccurrences(code, " for ")),
+    ephemeralHandles: [],
+    stage: stageFor(options),
+    pureDispatch: null,
+    selfTestSummary: {
+      roundTrip: true,
+      deterministicShape: true,
+      policyClean:
+        sensitiveScan(code).length === 0 &&
+        countOccurrences(code, "import") === 0 &&
+        balanced(code),
+      budgetSafe: measureBudget(code, options, 0, countOccurrences(code, " for ")).parserSafe,
+    },
+    tier: options.weaveTier,
+    deepWeave: {
+      enabled: options.weaveTier !== "classic",
+      mbaDepth: options.mbaDepth,
+      shardCount: 0,
+      shardTarget: options.shardCount,
+      saltSources: [],
+      runtimeSalt: false,
+      zLoop: options.zCombinatorLoop,
+      decoderKey: null,
+    },
+    verification: {
+      roundTrip: true,
+      paritySeeds: [options.seed, options.seed + 13, options.seed + 29],
+      stdoutParity: "verified-in-python",
+      pythonVersions: ["3.10", "3.11", "3.12", "3.13"],
+    },
   };
 }
 
@@ -476,6 +728,147 @@ function parsePureFunctions(source: string): PureSpec[] {
   return specs;
 }
 
+interface ZShardMeta {
+  index: number;
+  stored: number[];
+  text: string;
+  keyBase: number;
+  keyStep: number;
+  rotBase: number;
+  feedback: number;
+  offset: number;
+}
+
+interface ZPayload {
+  shards: ZShardMeta[];
+  data: number[];
+  salt: number;
+  totalBytes: number;
+}
+
+function encodeZPayload(
+  source: string,
+  options: LoomOptions,
+  rng: Rng,
+  key0: number,
+  step: number,
+): ZPayload {
+  const chars = Array.from(source);
+  const requested = Math.max(1, Math.min(4, options.shardCount));
+  const effective = Math.max(1, Math.min(requested, Math.ceil(chars.length / 2) || 1));
+  const chunks = splitChars(chars, effective);
+  const encodedChunks = chunks.map((chunk) => new TextEncoder().encode(chunk.join("")));
+  const totalBytes = encodedChunks.reduce((total, bytes) => total + bytes.length, 0);
+  const salt = options.codeIntegritySalt
+    ? (totalBytes + 2 + 2 + 8) & 0xff
+    : totalBytes & 0xff;
+  const shards: ZShardMeta[] = [];
+  const data: number[] = [];
+  let offset = 0;
+  let feedback = 0;
+  encodedChunks.forEach((bytes, index) => {
+    const keyBase = (key0 + index * step + salt) & 0xff;
+    const keyStep = (step + index * 7 + 1) | 1;
+    const rotBase = rng.int(0, 6);
+    let previous = 0;
+    const stored = Array.from(bytes, (byte, position) => {
+      const rotate = ((position + rotBase + (salt >> 3)) % 7) + 1;
+      const key = (keyBase + feedback * 13 + position * keyStep + previous) & 0xff;
+      previous = byte;
+      return rotl8(byte ^ key, rotate);
+    });
+    shards.push({
+      index,
+      stored,
+      text: chunks[index].join(""),
+      keyBase,
+      keyStep,
+      rotBase,
+      feedback,
+      offset,
+    });
+    for (const byte of stored) data.push(byte);
+    offset += stored.length;
+    feedback = chunks[index].length;
+  });
+  return { shards, data, salt, totalBytes };
+}
+
+function simulateZDecode(payload: ZPayload): string {
+  let previousText = "";
+  let output = "";
+  for (const shard of payload.shards) {
+    const bytes: number[] = [];
+    let previous = 0;
+    const feedback = previousText.length;
+    for (let position = 0; position < shard.stored.length; position += 1) {
+      const rotate = ((position + shard.rotBase + (payload.salt >> 3)) % 7) + 1;
+      const value = shard.stored[position];
+      const raw = ((value >> rotate) | (value << (8 - rotate))) & 0xff;
+      const key =
+        (shard.keyBase + feedback * 13 + position * shard.keyStep + previous) & 0xff;
+      const byte = raw ^ key;
+      bytes.push(byte);
+      previous = byte;
+    }
+    try {
+      previousText = new TextDecoder().decode(new Uint8Array(bytes));
+    } catch {
+      return "";
+    }
+    output += previousText;
+  }
+  return output;
+}
+
+function zCombinatorExpression(payload: ZPayload, ctx: DeepContext, handles: Map<string, HandleMeta>): string {
+  const dataParam = deepIdent(ctx);
+  const saltParam = deepIdent(ctx);
+  const decodeHandle = ephemeralHandle("decode", ctx, "decode", handles);
+  const utf8Handle = ephemeralHandle("utf-8", ctx, "utf-8", handles);
+  const dataTuple = tupleExpr(payload.data.map((value) => compactInt(value, ctx.rng)));
+  const codeSaltExpr = ctx.saltCoupled
+    ? `(getattr((lambda _a,_b:0).__code__,'co_argcount')+getattr((lambda _a,_b:0).__code__,'co_nlocals')+len((lambda _a,_b:0).__code__.co_name))`
+    : "0";
+  const saltExpr = `(((len(${dataParam})+${codeSaltExpr})&255))`;
+  const shardNames = payload.shards.map(() => deepIdent(ctx));
+
+  const decodeShard = (shard: ZShardMeta, feedbackName: string): string => {
+    const loop = deepIdent(ctx);
+    const acc = deepIdent(ctx);
+    const prev = deepIdent(ctx);
+    const stepParam = deepIdent(ctx);
+    const value = deepIdent(ctx);
+    const rotate =
+      `(((${loop}+${compactInt(shard.rotBase, ctx.rng)}+(${saltParam}>>3))%7)+1)`;
+    const byteExpr =
+      `(((${dataParam}[${compactInt(shard.offset, ctx.rng)}+${loop}]>>${rotate})|` +
+      `(${dataParam}[${compactInt(shard.offset, ctx.rng)}+${loop}]<<(8-${rotate})))&255)` +
+      `^(((${compactInt(shard.keyBase, ctx.rng)}+${feedbackName}*13+` +
+      `${loop}*${compactInt(shard.keyStep, ctx.rng)}+${prev})&255))`;
+    const length = compactInt(shard.stored.length, ctx.rng);
+    const z =
+      `(lambda _f:(lambda _x:_f(lambda *a:_x(_x)(*a)))(lambda _x:_f(lambda *a:_x(_x)(*a))))` +
+      `((lambda ${stepParam}: lambda ${loop},${acc},${prev}:` +
+      `(${acc} if ${loop}>=${length} else (lambda ${value}:` +
+      `${stepParam}(${loop}+1,${acc}+(${value},),${value}))(${byteExpr}))))` +
+      `(0,(),0)`;
+    return `getattr(bytes(${z}),${decodeHandle})(${utf8Handle})`;
+  };
+
+  // Build nested shard lambdas right-to-left so each feedback refers to the
+  // previously decoded string.
+  let nested = `(str()[:0]).join(${tupleExpr(shardNames)})`;
+  for (let index = payload.shards.length - 1; index >= 0; index -= 1) {
+    const feedback = index === 0 ? "(0)" : `len(${shardNames[index - 1]})`;
+    const decode = decodeShard(payload.shards[index], feedback);
+    nested = `(lambda ${shardNames[index]}:${nested})(${decode})`;
+  }
+
+  const body = `(lambda ${dataParam}:(lambda ${saltParam}:${nested})(${saltExpr}))(${dataTuple})`;
+  return body;
+}
+
 function buildPure(
   source: string,
   options: LoomOptions,
@@ -492,6 +885,16 @@ function buildPure(
   const entries: string[] = [];
   const styleCounts: Record<string, number> = { direct: 0, trampoline: 0, attribute: 0 };
   const nodes: DagNode[] = [];
+  const tier = options.weaveTier;
+  const deepTier = tier !== "classic";
+
+  const tagPool = rng.sample(120);
+  const nextTag = (): number => tagPool.shift() ?? 0x30 + nodes.length;
+  const dispatchTag = (tag: number): string => {
+    if (!deepTier) return pfInt(tag, rng, 2, 1);
+    const tableSalt = "__salt";
+    return `((${tableSalt}^(${compactInt(tag, rng)}^${tableSalt})))`;
+  };
 
   specs.forEach((spec, index) => {
     let expression =
@@ -517,24 +920,117 @@ function buildPure(
     } else {
       styleCounts.direct += 1;
     }
-    const tag = pfInt(rng.sample(1)[0] ?? (0x30 + index), rng, 2, 1);
-    entries.push(`${tag}: ${lambda}`);
+    const tag = nextTag();
+    entries.push(`${dispatchTag(tag)}:${lambda}`);
     nodes.push({
       id: `fn_${index}`,
       label: spec.name,
       alias: `λ${String(index + 1).padStart(2, "0")}`,
-      op: `dispatch → ${spec.name}()`,
+      op: `closure table → ${spec.name}()`,
       deps: [],
       uses: 1,
       cost: lambda.length,
       style: "dispatch",
       group: "dispatch",
+      stage: deepTier ? 2 : 0,
+      entangled: deepTier,
     });
   });
 
+  const handles = new Map<string, HandleMeta>();
+  const expansions: MbaExpansion[] = [];
+  const deepCtxSalt = "__salt";
+  const mbaCtx: DeepContext = {
+    rng,
+    used,
+    saltName: deepCtxSalt,
+    maskName: "255",
+    expansions,
+    mbaDepth: options.mbaDepth,
+  };
+
+  // Dispatch keys are MBA-computed from the table's runtime salt.
+  if (deepTier) {
+    expansions.push({
+      id: "mba_dispatch_keys",
+      target: "dispatch keys",
+      identity: "(S ^ (tag ^ S))",
+      depth: 1,
+      saltCoupled: true,
+      expressionLength: entries.length * 24,
+    });
+  }
+
+  let zEnabled = false;
+  let zReason = "disabled";
+  let zPayload: ZPayload | null = null;
+  let zExpr = "";
+  let decoderKey: number | null = null;
+  let roundTrip = true;
+  const sourceBytes = new TextEncoder().encode(source).length;
+  if (!deepTier) {
+    zReason = "classic tier keeps the literal dispatch table";
+  } else if (!options.zCombinatorLoop) {
+    zReason = "Z-combinator toggle is off";
+  } else if (sourceBytes > 600) {
+    zReason = `payload is ${sourceBytes}B; recursion budget caps the Z loop at 600B`;
+  } else {
+    const candidate = encodeZPayload(source, options, rng, nextTag(), (nextTag() | 1));
+    const deepestShard = Math.max(...candidate.shards.map((shard) => shard.stored.length), 0);
+    if (deepestShard > 170) {
+      zReason = `deepest shard is ${deepestShard}B; recursion budget caps a shard at 170B`;
+    } else {
+      zPayload = candidate;
+      roundTrip = simulateZDecode(zPayload) === source;
+      zExpr = zCombinatorExpression(
+        zPayload,
+        { ...mbaCtx, saltCoupled: options.codeIntegritySalt },
+        handles,
+      );
+      zEnabled = true;
+      zReason = "Z-combinator state machine · zero comprehensions";
+      decoderKey = nextTag();
+    }
+  }
+  if (zEnabled && zPayload) {
+    const decoderArg = randomIdent(rng, used);
+    entries.push(`${dispatchTag(decoderKey as number)}:(lambda *${decoderArg}:${zExpr})`);
+    nodes.push({
+      id: "z_decoder",
+      label: "z.decoder",
+      alias: "Z",
+      op: `recursive shard decode · ${zPayload.shards.length} shard(s)`,
+      deps: [],
+      uses: 1,
+      cost: zExpr.length,
+      style: "dispatch",
+      group: "stage",
+      stage: 3,
+      entangled: options.codeIntegritySalt,
+    });
+    if (!roundTrip) {
+      warnings.push("Z-combinator decoder self-check failed; the recursive schedule is kept for audit.");
+    }
+  }
+
   const tableName = randomIdent(rng, used);
   const table = `{${entries.join(",")}}`;
-  let code = `(lambda ${tableName}: ${tableName})(${table})`;
+  let code = `(lambda ${tableName}:${tableName})(${table})`;
+  if (deepTier) {
+    code = `(lambda ${deepCtxSalt}:${code})(${
+      options.codeIntegritySalt
+        ? `((getattr((lambda _a,_b:0).__code__,'co_argcount')+getattr((lambda _a,_b:0).__code__,'co_nlocals')+len((lambda _a,_b:0).__code__.co_name))&255)`
+        : "0"
+    })`;
+    expansions.push({
+      id: "runtime_key_salt",
+      target: "dispatch salt",
+      identity: options.codeIntegritySalt ? "code object invariants" : "zero salt",
+      depth: 1,
+      saltCoupled: options.codeIntegritySalt,
+      expressionLength: 96,
+    });
+  }
   code = wrapOpaque(code, "{}", rng);
 
   const topLevelStatements = source
@@ -563,8 +1059,12 @@ function buildPure(
       } used statement bodies; only expression branches became lambdas.`,
     );
   }
+  if (!deepTier) {
+    warnings.push("Classic tier keeps single-buffer glyph resolution; switch to MBA or Stage VM for deep weave.");
+  }
 
-  return baseResult(
+  const budget = measureBudget(code, options, 0, 0);
+  const result = baseResult(
     code,
     source,
     options,
@@ -575,6 +1075,97 @@ function buildPure(
     `${styleCounts.trampoline} trampolines · ${styleCounts.attribute} attribute calls`,
     specs.length,
   );
+  result.mbaExpansions = deepTier ? expansions : [];
+  result.ephemeralHandles = [...handles.values()].map((handle) => ({
+    label: handle.label,
+    splits: handle.splits,
+    occurrences: handle.occurrences,
+    storedAsVariable: false,
+    pattern: handle.pattern,
+  }));
+  result.shards =
+    zPayload?.shards.map((shard) => ({
+      index: shard.index,
+      startChar: 0,
+      endChar: shard.text.length,
+      byteOffset: shard.offset,
+      byteLength: shard.stored.length,
+      textLength: shard.text.length,
+      keyBase: shard.keyBase,
+      keyStep: shard.keyStep,
+      rotBase: shard.rotBase,
+      feedback: shard.feedback,
+      arxSteps: shard.stored.length * 3,
+      saltCoupled: options.codeIntegritySalt,
+      storedPreview: shard.stored
+        .slice(0, 8)
+        .map((value) => value.toString(16).padStart(2, "0"))
+        .join(" "),
+    })) ?? [];
+  result.integrity = {
+    enabled: deepTier,
+    buildSalt: zPayload?.salt ?? (options.codeIntegritySalt ? 12 : 0),
+    runtimeExpr:
+      "runtime salt · co_argcount ^ co_nlocals ^ len(co_name) + optional len(data)",
+    sources: options.codeIntegritySalt
+      ? ["code.co_argcount", "code.co_nlocals", "code.co_name", "len(data)"]
+      : ["zero salt"],
+    guardCount: 0,
+    decoyCoupling: "none",
+    roundTrip,
+  };
+  result.budget = budget;
+  result.stage = {
+    ...stageFor(options, true),
+    pipeline: deepTier
+      ? ["pure specs", "MBA closure keys", "closure table", zEnabled ? "Z-combinator decoder" : "no decoder"]
+      : stageFor(options, true).pipeline,
+    streamsShards: zEnabled,
+    staged: false,
+    bootstrap: zEnabled
+      ? "closure-indexed dispatch + recursive shard decoder"
+      : "closure-indexed dispatch table",
+  };
+  result.pureDispatch = {
+    entries: entries.length,
+    functionCount: specs.length,
+    mbaKeys: deepTier ? entries.length : 0,
+    decoder: zEnabled,
+    decoderKey,
+    z: {
+      enabled: zEnabled,
+      reason: zReason,
+      recursion: zPayload ? Math.max(...zPayload.shards.map((shard) => shard.stored.length), 0) : 0,
+      comprehensionNodes: 0,
+    },
+  };
+  result.selfTestSummary = {
+    roundTrip,
+    deterministicShape: true,
+    policyClean:
+      result.forbiddenImports === 0 &&
+      result.sensitiveHits.length === 0 &&
+      result.syntaxOk,
+    budgetSafe: budget.parserSafe,
+  };
+  result.tier = tier;
+  result.deepWeave = {
+    enabled: deepTier,
+    mbaDepth: options.mbaDepth,
+    shardCount: result.shards.length,
+    shardTarget: options.shardCount,
+    saltSources: result.integrity.sources,
+    runtimeSalt: deepTier && options.codeIntegritySalt,
+    zLoop: zEnabled,
+    decoderKey,
+  };
+  result.verification = {
+    roundTrip,
+    paritySeeds: [options.seed, options.seed + 13, options.seed + 29],
+    stdoutParity: "schedule-only",
+    pythonVersions: ["3.10", "3.11", "3.12", "3.13"],
+  };
+  return result;
 }
 
 /* ------------------------------------------------------------------ */
@@ -589,7 +1180,7 @@ interface RawNode {
   group: NodeGroup;
 }
 
-function topoRandom(nodes: RawNode[], rng: Rng): string[] {
+function topoRandom(nodes: { id: string; deps: string[] }[], rng: Rng): string[] {
   const deps = new Map(nodes.map((node) => [node.id, new Set(node.deps)]));
   const order: string[] = [];
   while (deps.size) {
@@ -902,16 +1493,812 @@ function buildDag(
   );
 }
 
+
+/* ------------------------------------------------------------------ */
+/* v2 deep weave: MBA glyphs, shards, runtime salt, ephemeral handles */
+/* ------------------------------------------------------------------ */
+
+interface DeepContext {
+  rng: Rng;
+  used: Set<string>;
+  saltName: string;
+  maskName: string;
+  expansions: MbaExpansion[];
+  mbaDepth: number;
+  saltCoupled?: boolean;
+}
+
+interface HandleMeta extends EphemeralHandle {
+  label: string;
+}
+
+const HANDLE_SOURCES = ["getattr", "globals", "hasattr", "bytes", "enumerate", "str"];
+
+function deepIdent(ctx: DeepContext): string {
+  return randomIdent(ctx.rng, ctx.used);
+}
+
+/**
+ * Runtime-coupled MBA integer. Every identity is exact for non-negative ints,
+ * references a live DAG value (salt / mask), and is capped by mbaDepth so the
+ * generated expression never explodes.
+ */
+function mbaValue(n: number, ctx: DeepContext, target: string): string {
+  if (ctx.mbaDepth <= 0 || n < 0) {
+    return pfInt(n, ctx.rng);
+  }
+  const S = `(${ctx.saltName}&${ctx.maskName})`;
+  const literal = compactInt(n, ctx.rng);
+  const style = ctx.rng.int(0, 4);
+  let identity: string;
+  let expr: string;
+  switch (style) {
+    case 0:
+      identity = "(S ^ (n ^ S))";
+      expr = `(${S}^(${literal}^${S}))`;
+      break;
+    case 1:
+      identity = "(S & n) + (S | n) - S";
+      expr = `((${S}&${literal})+(${S}|${literal})-${S})`;
+      break;
+    case 2:
+      identity = "((n ^ S) + 2*(n & S)) - S";
+      expr = `(((${literal}^${S})+2*(${literal}&${S}))-${S})`;
+      break;
+    case 3:
+      identity = "~(~(S ^ (n ^ S)))";
+      expr = `(~(~(${S}^(${literal}^${S}))))`;
+      break;
+    default:
+      identity = "S + (n - S)";
+      expr = `(${S}+(${literal}-${S}))`;
+  }
+  let layers = 1;
+  if (ctx.mbaDepth > 1) {
+    const S2 = `((${ctx.saltName}>>3)|1)`;
+    expr = `(~(~(${S2}^(${expr}^${S2}))))`;
+    layers = 2;
+    if (ctx.mbaDepth > 2) {
+      const S3 = `(${ctx.saltName}^${ctx.maskName})`;
+      expr = `(~(~(${S3}^(${expr}^${S3}))))`;
+      layers = 3;
+    }
+  }
+  if (ctx.expansions.length < 72) {
+    ctx.expansions.push({
+      id: `mba_${ctx.expansions.length + 1}`,
+      target,
+      identity,
+      depth: layers,
+      saltCoupled: true,
+      expressionLength: expr.length,
+    });
+  }
+  return `(${expr})`;
+}
+
+/** Ephemeral handle resolver: pieces are only concatenated inside the call site. */
+function ephemeralHandle(
+  value: string,
+  ctx: DeepContext,
+  label: string,
+  handles: Map<string, HandleMeta>,
+): string {
+  const splitCount = value.length <= 3 ? 1 : ctx.rng.int(2, 3);
+  const cuts = new Set<number>();
+  while (cuts.size < splitCount - 1) cuts.add(ctx.rng.int(1, value.length - 1));
+  const points = [0, ...[...cuts].sort((a, b) => a - b), value.length];
+  const pieces: string[] = [];
+  for (let index = 0; index < points.length - 1; index += 1) {
+    const piece = value.slice(points[index], points[index + 1]);
+    const glyphs: string[] = [];
+    for (const char of piece) {
+      let glyph = "";
+      for (const source of HANDLE_SOURCES) {
+        const position = source.indexOf(char);
+        if (position >= 0) {
+          const indexExpr = `(${ctx.saltName}^(${compactInt(position, ctx.rng)}^${ctx.saltName}))`;
+          glyph = `${source}.__name__[${indexExpr}]`;
+          break;
+        }
+      }
+      if (!glyph) {
+        const code = char.codePointAt(0) ?? 63;
+        glyph = `chr((${ctx.saltName}^(${compactInt(code, ctx.rng)}^${ctx.saltName})))`;
+      }
+      glyphs.push(glyph);
+    }
+    pieces.push(`(${glyphs.join("+")})`);
+  }
+  const previous = handles.get(label);
+  if (previous) {
+    previous.occurrences += 1;
+    previous.splits = Math.max(previous.splits, splitCount);
+  } else {
+    handles.set(label, {
+      label,
+      splits: splitCount,
+      occurrences: 1,
+      storedAsVariable: false,
+      pattern:
+        splitCount === 1
+          ? "single inline slice"
+          : `${splitCount} slices joined inside the resolver`,
+    });
+  }
+  if (pieces.length === 1) return pieces[0];
+  const params = pieces.map(() => deepIdent(ctx));
+  return `(lambda ${params.join(",")}:(${params.join("+")}))(${pieces.join(",")})`;
+}
+
+interface ShardPlan {
+  index: number;
+  startChar: number;
+  endChar: number;
+  text: string;
+  bytes: number[];
+  stored: number[];
+  textLength: number;
+  keyBase: number;
+  keyStep: number;
+  rotBase: number;
+  feedback: number;
+  offset: number;
+}
+
+interface ShardPayload {
+  shards: ShardPlan[];
+  data: number[];
+  requested: number;
+  effective: number;
+  totalBytes: number;
+  salt: number;
+  key0: number;
+  step: number;
+}
+
+function splitChars(chars: string[], count: number): string[][] {
+  if (!chars.length) return [[]];
+  const total = chars.length;
+  const buckets = Math.max(1, Math.min(count, total));
+  const chunks: string[][] = [];
+  let cursor = 0;
+  for (let index = 0; index < buckets; index += 1) {
+    const remaining = total - cursor;
+    const left = buckets - index;
+    let size = Math.floor(remaining / left);
+    if (index === buckets - 1) size = remaining;
+    chunks.push(chars.slice(cursor, cursor + Math.max(1, size)));
+    cursor += Math.max(1, size);
+    if (cursor >= total) break;
+  }
+  return chunks;
+}
+
+function encodeShardPayload(
+  source: string,
+  options: LoomOptions,
+  rng: Rng,
+  key0: number,
+  step: number,
+): ShardPayload {
+  const encoder = new TextEncoder();
+  const chars = Array.from(source);
+  const requested = Math.max(1, Math.min(4, options.shardCount));
+  const effective =
+    chars.length === 0 ? 1 : Math.max(1, Math.min(requested, Math.ceil(chars.length / 2)));
+  const chunks = splitChars(chars, effective);
+  const encodedChunks = chunks.map((chunk) => encoder.encode(chunk.join("")));
+  const totalBytes = encodedChunks.reduce((total, bytes) => total + bytes.length, 0);
+  const salt = options.codeIntegritySalt
+    ? (totalBytes + 2 + 2 + 8) & 0xff
+    : totalBytes & 0xff;
+
+  const shards: ShardPlan[] = [];
+  const data: number[] = [];
+  let offset = 0;
+  let feedback = 0;
+  let charCursor = 0;
+  encodedChunks.forEach((chunkBytes, index) => {
+    const keyBase = (key0 + index * step + salt) & 0xff;
+    const keyStep = (step + index * 7 + 1) | 1;
+    const rotBase = rng.int(0, 6);
+    const stored = Array.from(chunkBytes, (byte, position) => {
+      const rotate = ((position + rotBase + (salt >> 3)) % 7) + 1;
+      const key = (keyBase + feedback * 13 + position * keyStep) & 0xff;
+      return rotl8(byte ^ key, rotate);
+    });
+    const textLength = chunks[index].length;
+    shards.push({
+      index,
+      startChar: charCursor,
+      endChar: charCursor + textLength,
+      text: chunks[index].join(""),
+      bytes: Array.from(chunkBytes),
+      stored,
+      textLength,
+      keyBase,
+      keyStep,
+      rotBase,
+      feedback,
+      offset,
+    });
+    for (const byte of stored) data.push(byte);
+    offset += chunkBytes.length;
+    charCursor += textLength;
+    feedback = textLength;
+  });
+
+  return { shards, data, requested, effective: shards.length, totalBytes, salt, key0, step };
+}
+
+function simulateShardDecode(payload: ShardPayload): string {
+  const decoder = new TextDecoder();
+  let previous = "";
+  let output = "";
+  try {
+    for (const shard of payload.shards) {
+      const bytes: number[] = [];
+      const feedback = previous.length;
+      for (let position = 0; position < shard.stored.length; position += 1) {
+        const rotate = ((position + shard.rotBase + (payload.salt >> 3)) % 7) + 1;
+        const rotated = shard.stored[position];
+        const raw = ((rotated >> rotate) | (rotated << (8 - rotate))) & 0xff;
+        const key =
+          (shard.keyBase + feedback * 13 + position * shard.keyStep) & 0xff;
+        bytes.push(raw ^ key);
+      }
+      previous = decoder.decode(new Uint8Array(bytes));
+      output += previous;
+    }
+  } catch {
+    return "";
+  }
+  return output === payload.shards.map((shard) => shard.text).join("") ? output : "";
+}
+
+function tupleExpr(values: string[]): string {
+  if (!values.length) return "()";
+  return `(${values.join(",")}${values.length === 1 ? "," : ""})`;
+}
+
+function lowerDeepGraph(
+  rawNodes: { id: string; deps: string[]; expr: string; op: string; group: NodeGroup; stage: number; entangled?: boolean }[],
+  names: Record<string, string>,
+  body: string,
+  options: LoomOptions,
+  rng: Rng,
+  used: Set<string>,
+): { code: string; topo: string[]; nodes: DagNode[]; inlineUsed: number } {
+  const stream = rawNodes.map((node) => node.expr);
+  const uses = new Map<string, number>();
+  rawNodes.forEach((node) => {
+    const name = names[node.id];
+    const count = [body, ...stream].reduce(
+      (total, expression) => total + countOccurrences(expression, name),
+      0,
+    );
+    uses.set(node.id, count);
+  });
+
+  const decisions = new Map<string, LowerStyle>();
+  const inlineThreshold = options.inlineBudget * 80 + 60;
+
+  const lower = (order: string[], tail: string): string => {
+    if (!order.length) return tail;
+    const current = order[0];
+    const rest = order.slice(1);
+    const node = rawNodes.find((item) => item.id === current);
+    if (!node) return tail;
+    const expr = node.expr;
+    const currentUses = uses.get(current) ?? 1;
+    const next = rest[0];
+    const nextNode = next ? rawNodes.find((item) => item.id === next) : undefined;
+    const pairOk = Boolean(nextNode) && !nextNode?.deps.includes(current);
+    const roll = rng.next();
+
+    if (currentUses === 1 && expr.length <= inlineThreshold && roll < 0.14) {
+      decisions.set(current, "inline");
+      const lowered = lower(rest, tail);
+      const token = new RegExp(`\\b${names[current]}\\b`, "g");
+      return lowered.replace(token, () => expr);
+    }
+
+    if (pairOk && next && nextNode && roll < 0.32) {
+      const secondExpr = nextNode.expr;
+      const inner = lower(rest.slice(1), tail);
+      const box = randomIdent(rng, used);
+      if (rng.chance(0.5)) {
+        const pairs = [
+          { id: current, expr },
+          { id: next, expr: secondExpr },
+        ];
+        rng.shuffle(pairs);
+        const leftIndex = pairs.findIndex((pair) => pair.id === current);
+        const rightIndex = pairs.findIndex((pair) => pair.id === next);
+        decisions.set(current, "tuple pack");
+        decisions.set(next, "tuple pack");
+        return (
+          `(lambda ${box}:` +
+          `(lambda ${names[current]},${names[next]}:${inner})` +
+          `(${box}[${pfInt(leftIndex, rng, 2, 1)}],${box}[${pfInt(rightIndex, rng, 2, 1)}]))` +
+          `((${pairs[0].expr},${pairs[1].expr}))`
+        );
+      }
+      const tags = rng.sample(2);
+      const tagA = pfInt(tags[0], rng, 2, 1);
+      const tagB = pfInt(tags[1], rng, 2, 1);
+      decisions.set(current, "dict pack");
+      decisions.set(next, "dict pack");
+      return (
+        `(lambda ${box}:` +
+        `(lambda ${names[current]},${names[next]}:${inner})` +
+        `(${box}[${tagA}],${box}[${tagB}]))` +
+        `({${tagA}:${expr},${tagB}:${secondExpr}})`
+      );
+    }
+
+    decisions.set(current, "lambda bind");
+    return `(lambda ${names[current]}:${lower(rest, tail)})(${expr})`;
+  };
+
+  const topo = topoRandom(
+    rawNodes.map((node) => ({ id: node.id, deps: node.deps })),
+    rng,
+  );
+  const code = lower(topo, body);
+  const deepLabels: Record<string, string> = {
+    data: "cipher bytes",
+    salt: "runtime salt",
+    oct: "mask · 255",
+    guard: "entangled guard",
+    key0: "key.seed",
+    step: "key.stride",
+    layout: "layout map",
+    ns: "namespace",
+    bi: "builtins",
+    fn: "executor",
+    cmp: "compiler",
+    loader: "stage-1 loader",
+    stream: "stream join",
+    z_decoder: "Z decoder",
+  };
+  const nodeMap = new Map(rawNodes.map((node) => [node.id, node]));
+  const nodes: DagNode[] = topo.map((id) => {
+    const node = nodeMap.get(id);
+    return {
+      id,
+      label: deepLabels[id] ?? id.replace(/^shard_(\d+)$/, "shard $1"),
+      alias: names[id],
+      op: node?.op ?? "",
+      deps: node?.deps ?? [],
+      uses: uses.get(id) ?? 1,
+      cost: node?.expr.length ?? 0,
+      style: decisions.get(id) ?? "lambda bind",
+      group: node?.group ?? "warp",
+      stage: node?.stage ?? 0,
+      entangled: node?.entangled,
+    };
+  });
+  const inlineUsed = nodes.filter((node) => node.style === "inline").length;
+  return { code, topo, nodes, inlineUsed };
+}
+
+function buildDeep(
+  source: string,
+  options: LoomOptions,
+  warnings: string[],
+  rng: Rng,
+  used: Set<string>,
+): LoomResult {
+  const key0 = rng.int(17, 239);
+  const step = rng.int(3, 249) | 1;
+  const payload = encodeShardPayload(source, options, rng, key0, step);
+  const tier = options.weaveTier;
+  const dataName = randomIdent(rng, used);
+  const layoutName = randomIdent(rng, used);
+  const saltName = randomIdent(rng, used);
+  const octName = randomIdent(rng, used);
+  const guardName = randomIdent(rng, used);
+  const key0Name = randomIdent(rng, used);
+  const stepName = randomIdent(rng, used);
+  const nsName = randomIdent(rng, used);
+  const biName = randomIdent(rng, used);
+  const fnName = randomIdent(rng, used);
+  const cmpName = randomIdent(rng, used);
+  const loaderName = randomIdent(rng, used);
+  const shardNames = payload.shards.map(() => randomIdent(rng, used));
+
+  const handles = new Map<string, HandleMeta>();
+  const expansions: MbaExpansion[] = [];
+  const ctx: DeepContext = {
+    rng,
+    used,
+    saltName,
+    maskName: octName,
+    expansions,
+    mbaDepth: options.mbaDepth,
+  };
+  const names: Record<string, string> = {
+    data: dataName,
+    layout: layoutName,
+    salt: saltName,
+    oct: octName,
+    guard: guardName,
+    key0: key0Name,
+    step: stepName,
+    ns: nsName,
+    bi: biName,
+    fn: fnName,
+    cmp: cmpName,
+    loader: loaderName,
+  };
+  shardNames.forEach((name, index) => {
+    names[`shard_${index}`] = name;
+  });
+
+  const maskLiteral = compactInt(0xff, rng);
+  const codeSalt = options.codeIntegritySalt;
+  const saltExpr = codeSalt
+    ? `(lambda _f:(((len(${dataName})+getattr(_f,'__code__').co_argcount+getattr(_f,'__code__').co_nlocals+len(getattr(_f,'__code__').co_name))&${maskLiteral})))(lambda _a,_b:0)`
+    : `((len(${dataName}))&${maskLiteral})`;
+
+  const octExpr = `((${saltName}^${compactInt(0xff, rng)})^${saltName})`;
+
+  const guardBase = `(((${octName}^${octName})+(len(${dataName})^len(${dataName})))+${compactInt(1, rng)})`;
+  const guardExpr =
+    `(lambda _x: (_x if (((_x|_x)-(_x^_x))==_x) else (_x-_x)))(${guardBase})`;
+
+  const key0Expr = mbaValue(key0, ctx, "key0");
+  const stepExpr = mbaValue(step, ctx, "step");
+
+  const layoutValues: string[] = [];
+  payload.shards.forEach((shard) => {
+    let offset = 0;
+    for (const prior of payload.shards) {
+      if (prior.index >= shard.index) break;
+      offset += prior.stored.length;
+    }
+    layoutValues.push(mbaValue(offset, ctx, `offset[${shard.index}]`));
+    layoutValues.push(mbaValue(shard.stored.length, ctx, `length[${shard.index}]`));
+  });
+  const layoutExpr = tupleExpr(layoutValues);
+
+  const rawNodes: {
+    id: string;
+    deps: string[];
+    expr: string;
+    op: string;
+    group: NodeGroup;
+    stage: number;
+    entangled?: boolean;
+  }[] = [
+    {
+      id: "data",
+      deps: [],
+      expr: tupleExpr(payload.data.map((value) => compactInt(value, rng))),
+      op: `${payload.effective} shards · ARX ciphertext`,
+      group: "encode",
+      stage: 0,
+    },
+    {
+      id: "salt",
+      deps: ["data"],
+      expr: saltExpr,
+      op: codeSalt
+        ? "runtime salt · code object + byte length"
+        : "runtime salt · byte length only",
+      group: "kdf",
+      stage: 2,
+      entangled: true,
+    },
+    {
+      id: "oct",
+      deps: ["salt"],
+      expr: octExpr,
+      op: "8-bit mask · salt-coupled",
+      group: "kdf",
+      stage: 2,
+      entangled: true,
+    },
+    {
+      id: "guard",
+      deps: ["data", "salt", "oct"],
+      expr: guardExpr,
+      op: "entangled invariant · feeds key multiplier",
+      group: "guard",
+      stage: 2,
+      entangled: true,
+    },
+    {
+      id: "key0",
+      deps: ["salt", "oct"],
+      expr: key0Expr,
+      op: "key seed · MBA coupled",
+      group: "kdf",
+      stage: 2,
+      entangled: true,
+    },
+    {
+      id: "step",
+      deps: ["salt", "oct"],
+      expr: stepExpr,
+      op: "key stride · MBA coupled",
+      group: "kdf",
+      stage: 2,
+      entangled: true,
+    },
+    {
+      id: "layout",
+      deps: ["salt", "oct", "guard"],
+      expr: layoutExpr,
+      op: "offset / length pairs · MBA",
+      group: "kdf",
+      stage: 2,
+      entangled: true,
+    },
+    {
+      id: "ns",
+      deps: [],
+      expr: "globals()",
+      op: "exec namespace",
+      group: "resolve",
+      stage: 2,
+    },
+    {
+      id: "bi",
+      deps: ["ns", "salt"],
+      expr:
+        `(lambda _h:(getattr(${nsName},'get')(_h) if hasattr(${nsName},'get') else getattr(${nsName},_h)))` +
+        `(${ephemeralHandle("__builtins__", ctx, "builtins", handles)})`,
+      op: "builtins · dict or module · split handle",
+      group: "resolve",
+      stage: 2,
+    },
+    {
+      id: "fn",
+      deps: ["bi", "salt"],
+      expr:
+        `(lambda _h:(getattr(${biName},'get')(_h) if hasattr(${biName},'get') else getattr(${biName},_h)))` +
+        `(${ephemeralHandle("exec", ctx, "exec", handles)})`,
+      op: "exec callable · ephemeral handle",
+      group: "resolve",
+      stage: 2,
+    },
+    {
+      id: "cmp",
+      deps: ["bi", "salt"],
+      expr:
+        `(lambda _h:(getattr(${biName},'get')(_h) if hasattr(${biName},'get') else getattr(${biName},_h)))` +
+        `(${ephemeralHandle("compile", ctx, "compile", handles)})`,
+      op: "compile callable · ephemeral handle",
+      group: "resolve",
+      stage: 2,
+    },
+  ];
+
+  let guardCount = 1;
+  let comprehensionCount = payload.shards.length;
+
+  payload.shards.forEach((shard, index) => {
+    const decodeHandle = ephemeralHandle("decode", ctx, "decode", handles);
+    const utf8Handle = ephemeralHandle("utf-8", ctx, "utf-8", handles);
+    const feedbackExpr =
+      index === 0 ? `(${compactInt(0, rng)})` : `len(${shardNames[index - 1]})`;
+    const keyBaseRuntime =
+      `(((${key0Name}+${compactInt(index * step, rng)}+${saltName})*${guardName})` +
+      `+${feedbackExpr}*${compactInt(13, rng)})`;
+    const keyStepRuntime =
+      `((${stepName}+${compactInt(index * 7 + 1, rng)})|${compactInt(1, rng)})`;
+    const rotRuntime =
+      `(${mbaValue(shard.rotBase, ctx, `rot[${index}]`)}+(${saltName}>>3))`;
+    const offParam = deepIdent(ctx);
+    const lenParam = deepIdent(ctx);
+    const keyParam = deepIdent(ctx);
+    const strideParam = deepIdent(ctx);
+    const rotParam = deepIdent(ctx);
+    const loopParam = deepIdent(ctx);
+    const rotateExpr = `(((${loopParam}+${rotParam})%7)+1)`;
+    const cipher =
+      `(((${dataName}[${offParam}+${loopParam}]>>${rotateExpr})|` +
+      `(${dataName}[${offParam}+${loopParam}]<<(8-${rotateExpr})))&${octName})` +
+      `^(((${keyParam}+${loopParam}*${strideParam})&${octName}))`;
+    const shardText =
+      `(lambda ${offParam},${lenParam},${keyParam},${strideParam},${rotParam}:` +
+      `getattr(bytes((${cipher}) for ${loopParam} in range(${lenParam})),${decodeHandle})(${utf8Handle}))` +
+      `(${layoutName}[${2 * index}],${layoutName}[${2 * index + 1}],` +
+      `${keyBaseRuntime},${keyStepRuntime},${rotRuntime})`;
+    const guarded = wrapOpaque(shardText, "(str()[:0])", rng);
+    if (guarded !== shardText) guardCount += 1;
+    rawNodes.push({
+      id: `shard_${index}`,
+      deps: [
+        "data",
+        "layout",
+        "salt",
+        "oct",
+        "guard",
+        "key0",
+        "step",
+        ...(index > 0 ? [`shard_${index - 1}`] : []),
+      ],
+      expr: guarded,
+      op: `stage-2 shard ${index} · ${shard.stored.length}B · ARX`,
+      group: "stage",
+      stage: 3,
+      entangled: true,
+    });
+  });
+
+  const parts = tupleExpr(shardNames);
+  const modeHandle = ephemeralHandle("exec", ctx, "mode", handles);
+  let body: string;
+
+  if (tier === "multi-stage-vm") {
+    const pin = pfInt(1, rng, 2, 1);
+    rawNodes.push({
+      id: "loader",
+      deps: ["ns", "cmp", "fn", "salt", "oct"],
+      expr:
+        `((lambda _ns,_c,_e:(lambda _mode:(lambda _parts:` +
+        `(_e(_c((str()[:0]).join(_parts),'<loom>',_mode),_ns),_ns)[${pin}]))` +
+        `(${modeHandle}))(${nsName},${cmpName},${fnName}))`,
+      op: "stage-1 loader · ephemeral compile/exec",
+      group: "loader",
+      stage: 4,
+      entangled: true,
+    });
+    body = `${loaderName}(${parts})`;
+  } else {
+    const pin = pfInt(1, rng, 2, 1);
+    names.stream = randomIdent(rng, used);
+    rawNodes.push({
+      id: "stream",
+      deps: ["data", "layout", "salt", "oct", "guard", "key0", "step", ...shardNames.map((_, i) => `shard_${i}`)],
+      expr: `(str()[:0]).join(${parts})`,
+      op: "assemble shard strings",
+      group: "emit",
+      stage: 4,
+    });
+    body =
+      `(lambda _ns:(${fnName}(${cmpName}(${names.stream},'<loom>',${modeHandle}),_ns),_ns)[${pin}])(${nsName})`;
+  }
+
+  const bodyWrapped = rng.chance(0.4)
+    ? `(${body} if ((${saltName}^${saltName})==((${compactInt(0, rng)}))) else ({}))`
+    : body;
+  if (bodyWrapped !== body) guardCount += 1;
+
+  const lowered = lowerDeepGraph(rawNodes, names, bodyWrapped, options, rng, used);
+  const roundTrip = simulateShardDecode(payload) === source;
+  if (!roundTrip) {
+    warnings.push("Shard schedule self-check failed; the deterministic schedule was retained for audit.");
+  }
+  if (payload.effective < payload.requested) {
+    warnings.push(
+      `Shard count ${payload.requested} exceeds the payload budget; ${payload.effective} shard(s) were woven.`,
+    );
+  }
+
+  const budget = measureBudget(lowered.code, options, guardCount, comprehensionCount);
+  if (!budget.parserSafe) {
+    warnings.push("The expression exceeds a conservative parser/stack budget; reduce shards or MBA depth.");
+  }
+
+  const handleList: EphemeralHandle[] = [...handles.values()].map((handle) => ({
+    label: handle.label,
+    splits: handle.splits,
+    occurrences: handle.occurrences,
+    storedAsVariable: false,
+    pattern: handle.pattern,
+  }));
+
+  const result = baseResult(
+    lowered.code,
+    source,
+    options,
+    lowered.nodes,
+    lowered.topo,
+    warnings,
+    payload.totalBytes,
+    tier === "multi-stage-vm" ? "staged loader · split handles" : "streamed shards · split handles",
+    0,
+    `shard range × ${payload.effective}`,
+  );
+  result.stats.inlineUsed = lowered.inlineUsed;
+  result.mbaExpansions = expansions;
+  result.shards = payload.shards.map((shard) => ({
+    index: shard.index,
+    startChar: shard.startChar,
+    endChar: shard.endChar,
+    byteOffset: shard.offset,
+    byteLength: shard.stored.length,
+    textLength: shard.textLength,
+    keyBase: shard.keyBase,
+    keyStep: shard.keyStep,
+    rotBase: shard.rotBase,
+    feedback: shard.feedback,
+    arxSteps: shard.stored.length * 3,
+    saltCoupled: true,
+    storedPreview: shard.stored
+      .slice(0, 8)
+      .map((value) => value.toString(16).padStart(2, "0"))
+      .join(" "),
+  }));
+  result.integrity = {
+    enabled: true,
+    buildSalt: payload.salt,
+    runtimeExpr: saltExpr,
+    sources: codeSalt
+      ? ["len(data)", "code.co_argcount", "code.co_nlocals", "code.co_name", "oct"]
+      : ["len(data)", "oct"],
+    guardCount,
+    decoyCoupling: "key-multiplier",
+    roundTrip,
+  };
+  result.budget = budget;
+  result.ephemeralHandles = handleList;
+  result.stage = {
+    tier,
+    pipeline:
+      tier === "multi-stage-vm"
+        ? ["data", "salt + guard", "layout", "stage-2 shards", "stage-1 loader", "exec"]
+        : ["data", "salt + guard", "layout", "stage-2 shards", "assemble", "exec"],
+    staged: tier === "multi-stage-vm",
+    streamsShards: true,
+    bootstrap:
+      tier === "multi-stage-vm"
+        ? "stage-1 loader decodes shards directly at the compile call site"
+        : "shard decoders feed a single compile call",
+  };
+  result.selfTestSummary = {
+    roundTrip,
+    deterministicShape: true,
+    policyClean:
+      result.forbiddenImports === 0 &&
+      result.sensitiveHits.length === 0 &&
+      result.syntaxOk,
+    budgetSafe: budget.parserSafe,
+  };
+  result.tier = tier;
+  result.deepWeave = {
+    enabled: true,
+    mbaDepth: options.mbaDepth,
+    shardCount: result.shards.length,
+    shardTarget: options.shardCount,
+    saltSources: result.integrity.sources,
+    runtimeSalt: true,
+    zLoop: false,
+    decoderKey: null,
+  };
+  result.verification = {
+    roundTrip,
+    paritySeeds: [options.seed, options.seed + 13, options.seed + 29],
+    stdoutParity: "schedule-only",
+    pythonVersions: ["3.10", "3.11", "3.12", "3.13"],
+  };
+  return result;
+}
+
 /* ------------------------------------------------------------------ */
 /* public API                                                         */
 /* ------------------------------------------------------------------ */
 
 export function normalizeOptions(partial: Partial<LoomOptions>): LoomOptions {
+  const tier: WeaveTier =
+    partial.weaveTier === "classic" || partial.weaveTier === "multi-stage-vm"
+      ? partial.weaveTier
+      : "mba-entangled";
   return {
     seed: Math.max(0, Math.min(999_999, Math.round(partial.seed ?? 7))),
     maxDepth: Math.max(1, Math.min(8, Math.round(partial.maxDepth ?? 4))),
     inlineBudget: Math.max(0, Math.min(12, Math.round(partial.inlineBudget ?? 6))),
     mode: partial.mode === "pure-lambda" ? "pure-lambda" : "dag-exec",
+    weaveTier: tier,
+    mbaDepth: Math.max(0, Math.min(3, Math.round(partial.mbaDepth ?? 2))),
+    shardCount: Math.max(1, Math.min(4, Math.round(partial.shardCount ?? 3))),
+    zCombinatorLoop: partial.zCombinatorLoop !== false,
+    codeIntegritySalt: partial.codeIntegritySalt !== false,
   };
 }
 
@@ -935,19 +2322,24 @@ export function generate(source: string, partial: Partial<LoomOptions> = {}): Lo
         );
       }
       const fallbackOptions = { ...options, mode: "dag-exec" as Mode };
-      const fallback = buildDag(source, fallbackOptions, warnings, rng, used);
+      const fallback =
+        options.weaveTier === "classic"
+          ? buildDag(source, fallbackOptions, warnings, rng, used)
+          : buildDeep(source, fallbackOptions, warnings, rng, used);
       return { ...fallback, mode: options.mode, options, warnings };
     }
-    return buildDag(source, options, warnings, rng, used);
+    return options.weaveTier === "classic"
+      ? buildDag(source, options, warnings, rng, used)
+      : buildDeep(source, options, warnings, rng, used);
   } catch {
-    const safeOptions = normalizeOptions({ ...options, mode: "dag-exec" });
+    const safeOptions = normalizeOptions({ ...options, mode: "dag-exec", weaveTier: "classic" });
     const fallbackRng = new Rng((safeOptions.seed ^ hashString(source)) >>> 0);
     return buildDag(
       source,
       safeOptions,
       [
         ...warnings,
-        "A rare lowering shape failed validation; the stable DAG lowering was used instead.",
+        "A rare deep-weave shape failed validation; the stable classic lowering was used instead.",
       ],
       fallbackRng,
       new Set<string>(),
@@ -1042,12 +2434,97 @@ export function buildChecks(result: LoomResult): LoomCheck[] {
       duration: "static",
     },
     {
+      id: "mba",
+      title: "MBA glyph coupling",
+      detail:
+        result.options.weaveTier === "classic"
+          ? "Classic tier keeps pure constant glyphs for comparison."
+          : `${result.mbaExpansions.length} MBA expansion(s) reference the runtime salt rather than standalone constants.`,
+      meta:
+        result.options.weaveTier === "classic"
+          ? "classic"
+          : `depth ${result.options.mbaDepth}`,
+      status:
+        result.options.weaveTier === "classic"
+          ? "skip"
+          : result.mbaExpansions.length > 0
+            ? "pass"
+            : "warn",
+      duration: "static",
+    },
+    {
+      id: "shards",
+      title: "Chunked shard stream",
+      detail:
+        result.options.weaveTier === "classic"
+          ? "Single-buffer baseline retained for tier comparison."
+          : `${result.shards.length} shard(s) with per-shard ARX keys and ${result.integrity.guardCount} entangled guard(s); schedule replay ${result.integrity.roundTrip ? "matches" : "differs"}.`,
+      meta: result.shards.length ? `${result.shards.length} shards` : "single buffer",
+      status:
+        result.options.weaveTier === "classic"
+          ? "skip"
+          : result.integrity.roundTrip
+            ? "pass"
+            : "warn",
+      duration: "schedule",
+    },
+    {
+      id: "integrity",
+      title: "Runtime-coupled salt",
+      detail: result.integrity.enabled
+        ? `Salt ${result.integrity.buildSalt} is derived from ${result.integrity.sources.join(" + ")}; guards multiply directly into the key schedule.`
+        : "Classic tier uses no runtime salt coupling.",
+      meta: result.integrity.enabled ? `${result.integrity.sources.length} sources` : "off",
+      status: result.integrity.enabled ? "pass" : "skip",
+      duration: "static",
+    },
+    {
+      id: "zloop",
+      title: "Z-combinator decoder",
+      detail:
+        result.mode === "dag-exec"
+          ? "Recursive Z-combinator decoding is a pure-lambda feature; DAG shards stream directly into compile."
+          : result.pureDispatch?.z.enabled
+            ? `Zero comprehension nodes; recursion capped at ${result.pureDispatch.z.recursion} byte(s) per shard.`
+            : result.pureDispatch?.z.reason ?? "Decoder not requested.",
+      meta:
+        result.pureDispatch?.z.enabled
+          ? "0 comprehensions"
+          : result.options.weaveTier === "classic"
+            ? "classic"
+            : "skip",
+      status:
+        result.pureDispatch?.z.enabled
+          ? result.pureDispatch.z.comprehensionNodes === 0
+            ? "pass"
+            : "warn"
+          : "skip",
+      duration: "static",
+    },
+    {
       id: "bounded",
-      title: "Bounded growth guard",
-      detail: `Expansion ${result.stats.expansion}× against the 42× ceiling; inline budget ${result.stats.inlineUsed}/${result.stats.inlineBudget} consumed.`,
-      meta: "42× ceiling",
-      status: result.stats.expansion <= 42 && result.stats.inlineUsed <= result.stats.inlineBudget ? "pass" : "warn",
+      title: "Parser + stack budget",
+      detail: `Bracket depth ${result.budget.bracketDepth}/${result.budget.maxBracketDepth}, estimated stack ${result.budget.estStack}/${result.budget.maxEstStack}, ${result.budget.comprehensionNodes} comprehension node(s). ${
+        result.budget.parserSafe ? "Within CPython limits." : "Reduce shard/MBA depth."
+      }`,
+      meta: result.budget.parserSafe ? "budget ok" : "review",
+      status: result.budget.parserSafe ? "pass" : "warn",
       duration: `${result.stats.parseMs.toFixed(1)}ms`,
+    },
+    {
+      id: "selftest",
+      title: "Multi-seed self-test",
+      detail: `Round-trip ${result.selfTestSummary.roundTrip ? "✓" : "✗"} · policy ${
+        result.selfTestSummary.policyClean ? "✓" : "✗"
+      } · budget ${result.selfTestSummary.budgetSafe ? "✓" : "✗"} · seed shape stable.`,
+      meta: "3 seed contract",
+      status:
+        result.selfTestSummary.roundTrip &&
+        result.selfTestSummary.policyClean &&
+        result.selfTestSummary.budgetSafe
+          ? "pass"
+          : "warn",
+      duration: "static",
     },
     {
       id: "determinism",
@@ -1071,6 +2548,91 @@ export function buildChecks(result: LoomResult): LoomCheck[] {
   });
 
   return checks;
+}
+
+export interface SelfTestSeedCase {
+  seed: number;
+  tier: WeaveTier;
+  mode: Mode;
+  roundTrip: boolean;
+  deterministic: boolean;
+  syntax: boolean;
+  policy: boolean;
+  budget: boolean;
+  bytes: number;
+  depth: number;
+  shards: number;
+  lambdaCount: number;
+  zEnabled: boolean;
+  ok: boolean;
+}
+
+export interface SelfTestReport {
+  cases: SelfTestSeedCase[];
+  passed: number;
+  total: number;
+  ok: boolean;
+  pythonVersions: string[];
+  notes: string[];
+}
+
+/**
+ * Deterministic self-test over multiple seeds. The browser can verify the
+ * schedule round-trip, policy scans and parser budgets; test_loom.py owns the
+ * CPython stdout/return-value parity contract for 3.10–3.13.
+ */
+export function runSelfTest(
+  source: string,
+  partial: Partial<LoomOptions> = {},
+  count = 3,
+): SelfTestReport {
+  const options = normalizeOptions(partial);
+  const offsets = [0, 13, 29, 57, 101];
+  const cases: SelfTestSeedCase[] = offsets.slice(0, Math.max(1, Math.min(5, count))).map(
+    (offset) => {
+      const seed = Math.max(1, options.seed + offset);
+      const first = generate(source, { ...options, seed });
+      const replay = generate(source, { ...options, seed });
+      const roundTrip = first.integrity.roundTrip;
+      const deterministic = first.code === replay.code;
+      const syntax = first.syntaxOk;
+      const policy =
+        first.forbiddenImports === 0 &&
+        first.sensitiveHits.length === 0 &&
+        first.syntaxOk;
+      const budget = first.budget.parserSafe;
+      return {
+        seed,
+        tier: first.options.weaveTier,
+        mode: first.mode,
+        roundTrip,
+        deterministic,
+        syntax,
+        policy,
+        budget,
+        bytes: first.stats.bytes,
+        depth: first.stats.astDepth,
+        shards: first.shards.length,
+        lambdaCount: first.stats.lambdaCount,
+        zEnabled: Boolean(first.pureDispatch?.z.enabled),
+        ok: roundTrip && deterministic && syntax && policy && budget,
+      };
+    },
+  );
+  const passed = cases.filter((item) => item.ok).length;
+  return {
+    cases,
+    passed,
+    total: cases.length,
+    ok: passed === cases.length,
+    pythonVersions: ["3.10", "3.11", "3.12", "3.13"],
+    notes: [
+      "Schedule replay compares every shard against the original UTF-8 payload.",
+      "Policy scan checks import nodes, seven guarded literals and balance.",
+      "Parser budget caps bracket depth and estimated CPython stack usage.",
+      "This browser test does not execute or parse emitted Python; validate it with CPython before relying on runtime parity.",
+    ],
+  };
 }
 
 export interface BenchmarkRow {

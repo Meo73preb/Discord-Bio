@@ -8,8 +8,12 @@ import {
   SlidersHorizontal,
   Sparkles,
   Workflow,
+  Layers,
+  KeyRound,
+  Repeat2,
+  Binary,
 } from "lucide-react";
-import type { Mode } from "@/lib/loom";
+import type { Mode, WeaveTier } from "@/lib/loom";
 import type { PayloadPreset } from "@/data/presets";
 import { cn } from "@/utils/cn";
 import {
@@ -187,11 +191,22 @@ export function SourcePanel({
   );
 }
 
+const TIERS: { id: WeaveTier; label: string; sub: string }[] = [
+  { id: "classic", label: "Classic", sub: "v1 glyphs" },
+  { id: "mba-entangled", label: "MBA", sub: "entangled" },
+  { id: "multi-stage-vm", label: "Stage VM", sub: "chunk loader" },
+];
+
 export function ConfigPanel({
   seed,
   maxDepth,
   inlineBudget,
   mode,
+  weaveTier,
+  mbaDepth,
+  shardCount,
+  zCombinatorLoop,
+  codeIntegritySalt,
   checksOn,
   signature,
   pending,
@@ -199,6 +214,11 @@ export function ConfigPanel({
   onMaxDepth,
   onInlineBudget,
   onMode,
+  onWeaveTier,
+  onMbaDepth,
+  onShardCount,
+  onZCombinator,
+  onIntegritySalt,
   onChecks,
   onWeave,
   onReset,
@@ -208,6 +228,11 @@ export function ConfigPanel({
   maxDepth: number;
   inlineBudget: number;
   mode: Mode;
+  weaveTier: WeaveTier;
+  mbaDepth: number;
+  shardCount: number;
+  zCombinatorLoop: boolean;
+  codeIntegritySalt: boolean;
   checksOn: boolean;
   signature: string;
   pending: boolean;
@@ -215,6 +240,11 @@ export function ConfigPanel({
   onMaxDepth: (value: number) => void;
   onInlineBudget: (value: number) => void;
   onMode: (mode: Mode) => void;
+  onWeaveTier: (tier: WeaveTier) => void;
+  onMbaDepth: (value: number) => void;
+  onShardCount: (value: number) => void;
+  onZCombinator: (value: boolean) => void;
+  onIntegritySalt: (value: boolean) => void;
   onChecks: (value: boolean) => void;
   onWeave: () => void;
   onReset: () => void;
@@ -316,6 +346,140 @@ export function ConfigPanel({
 
         <div>
           <div className="mb-2 flex items-center justify-between">
+            <label className="flex items-center gap-1.5 text-[11px] font-medium text-ink-soft">
+              <Layers size={12} className="text-muted" />
+              Weave tier
+            </label>
+            <span className="font-mono text-[8.5px] uppercase tracking-[0.08em] text-faint">
+              v2 deep
+            </span>
+          </div>
+          <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="Weave tier">
+            {TIERS.map((tier) => (
+              <button
+                key={tier.id}
+                type="button"
+                onClick={() => onWeaveTier(tier.id)}
+                aria-pressed={weaveTier === tier.id}
+                className={cn(
+                  "rounded-lg border px-1.5 py-2 text-center transition",
+                  weaveTier === tier.id
+                    ? "border-ink bg-ink text-paper"
+                    : "border-line bg-paper-2/40 text-ink-soft hover:border-line-strong",
+                )}
+              >
+                <span className="block text-[10.5px] font-semibold leading-tight">{tier.label}</span>
+                <span
+                  className={cn(
+                    "mt-0.5 block font-mono text-[7.5px] uppercase tracking-[0.05em]",
+                    weaveTier === tier.id ? "text-lime/80" : "text-faint",
+                  )}
+                >
+                  {tier.sub}
+                </span>
+              </button>
+            ))}
+          </div>
+          <p className="mt-1.5 font-mono text-[8px] leading-relaxed text-faint">
+            {weaveTier === "classic"
+              ? "single buffer · pure number glyphs · baseline"
+              : weaveTier === "mba-entangled"
+                ? "MBA keys · split handles · chunked ARX shards"
+                : "stage-1 loader · streamed shards · runtime salt"}
+          </p>
+        </div>
+
+        <div className="rounded-xl border border-line bg-paper-2/30 p-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-1.5">
+              <Binary size={12} className="text-moss" />
+              <span className="text-[11px] font-medium text-ink-soft">Deep weave</span>
+            </div>
+            <span className="font-mono text-[8px] uppercase tracking-[0.08em] text-faint">
+              bounded
+            </span>
+          </div>
+
+          <div className="mt-2.5">
+            <div className="mb-1 flex items-center justify-between">
+              <label htmlFor="mba-depth" className="text-[10px] text-muted">
+                MBA depth
+              </label>
+              <span className="rounded border border-line bg-card/70 px-1.5 py-0.5 font-mono text-[9px] text-moss">
+                {mbaDepth} / 3
+              </span>
+            </div>
+            <input
+              id="mba-depth"
+              type="range"
+              min={0}
+              max={3}
+              step={1}
+              value={mbaDepth}
+              onChange={(event) => onMbaDepth(Number(event.target.value))}
+              aria-label="MBA identity depth"
+            />
+          </div>
+
+          <div className="mt-2.5">
+            <div className="mb-1 flex items-center justify-between">
+              <label htmlFor="shard-count" className="text-[10px] text-muted">
+                Shard count
+              </label>
+              <span className="rounded border border-line bg-card/70 px-1.5 py-0.5 font-mono text-[9px] text-moss">
+                {shardCount} / 4
+              </span>
+            </div>
+            <input
+              id="shard-count"
+              type="range"
+              min={1}
+              max={4}
+              step={1}
+              value={shardCount}
+              onChange={(event) => onShardCount(Number(event.target.value))}
+              aria-label="Payload shard count"
+            />
+          </div>
+
+          <div className="mt-3 space-y-2 border-t border-line/80 pt-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-start gap-1.5">
+                <KeyRound size={12} className="mt-0.5 text-moss" />
+                <div>
+                  <p className="text-[10px] font-medium leading-tight text-ink-soft">
+                    Runtime salt
+                  </p>
+                  <p className="mt-0.5 font-mono text-[7.5px] text-faint">
+                    code object → key perturbation
+                  </p>
+                </div>
+              </div>
+              <Toggle checked={codeIntegritySalt} onChange={onIntegritySalt} label="Runtime key salt" />
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-start gap-1.5">
+                <Repeat2 size={12} className="mt-0.5 text-moss" />
+                <div>
+                  <p className="text-[10px] font-medium leading-tight text-ink-soft">
+                    Z-combinator
+                  </p>
+                  <p className="mt-0.5 font-mono text-[7.5px] text-faint">
+                    pure λ · recursive shard loop
+                  </p>
+                </div>
+              </div>
+              <Toggle
+                checked={zCombinatorLoop}
+                onChange={onZCombinator}
+                label="Z-combinator loop"
+              />
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div className="mb-2 flex items-center justify-between">
             <label htmlFor="seed" className="text-[11px] font-medium text-ink-soft">
               Seed
             </label>
@@ -363,6 +527,7 @@ export function ConfigPanel({
             <input
               id="depth"
               type="range"
+              disabled={weaveTier !== "classic"}
               min={1}
               max={8}
               step={1}
@@ -370,7 +535,9 @@ export function ConfigPanel({
               onChange={(event) => onMaxDepth(Number(event.target.value))}
             />
             <p className="mt-1 font-mono text-[8.5px] text-faint">
-              caps glyph nesting + guard recursion
+              {weaveTier === "classic"
+                ? "caps glyph nesting + guard recursion"
+                : "classic tier only · deep tiers use MBA depth"}
             </p>
           </div>
           <div>

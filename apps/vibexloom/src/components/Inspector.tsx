@@ -18,6 +18,13 @@ import {
   Sparkles,
   Star,
   TriangleAlert,
+  Layers,
+  KeyRound,
+  Binary,
+  Repeat2,
+  CircleCheck,
+  CircleX,
+  GaugeCircle,
 } from "lucide-react";
 import {
   buildChecks,
@@ -29,6 +36,8 @@ import {
   type LoomOptions,
   type LoomResult,
   type LowerStyle,
+  runSelfTest,
+  type SelfTestReport,
 } from "@/lib/loom";
 import { MODULE_FILES, PACKAGE_TREE } from "@/data/modules";
 import { cn } from "@/utils/cn";
@@ -45,11 +54,12 @@ import {
   StatusText,
 } from "@/components/ui";
 
-export type InspectorTab = "pipeline" | "ast" | "checks" | "modules" | "benchmark";
+export type InspectorTab = "pipeline" | "ast" | "deep" | "checks" | "modules" | "benchmark";
 
 const TABS: { id: InspectorTab; label: string; icon: typeof GitBranch }[] = [
   { id: "pipeline", label: "Pipeline", icon: GitBranch },
   { id: "ast", label: "AST map", icon: Braces },
+  { id: "deep", label: "Deep weave", icon: Layers },
   { id: "checks", label: "Verification", icon: FlaskConical },
   { id: "modules", label: "Modules", icon: FileCode2 },
   { id: "benchmark", label: "Benchmarks", icon: Gauge },
@@ -84,11 +94,15 @@ const STYLE_META: Record<LowerStyle, { short: string; className: string; dot: st
 };
 
 const GROUP_META = [
-  { id: "encode", title: "Encode", caption: "bytes + constants", number: "01" },
-  { id: "resolve", title: "Resolve", caption: "builtins + handle", number: "02" },
+  { id: "encode", title: "Encode", caption: "cipher shards", number: "01" },
+  { id: "resolve", title: "Resolve", caption: "builtins + handles", number: "02" },
   { id: "warp", title: "Warp", caption: "unpermute · XOR", number: "03" },
-  { id: "emit", title: "Emit", caption: "text + guard", number: "04" },
-  { id: "dispatch", title: "Dispatch", caption: "callable table", number: "01" },
+  { id: "kdf", title: "Key derivation", caption: "salt · MBA · layout", number: "03" },
+  { id: "guard", title: "Entangle", caption: "invariant → key", number: "04" },
+  { id: "stage", title: "Shards", caption: "ARX decode", number: "05" },
+  { id: "loader", title: "Loader", caption: "stage-1 bootstrap", number: "06" },
+  { id: "emit", title: "Emit", caption: "text + guard", number: "07" },
+  { id: "dispatch", title: "Dispatch", caption: "closure table", number: "01" },
 ];
 
 function styleOf(node: DagNode) {
@@ -135,10 +149,10 @@ function PipelineView({ result, onReroll }: { result: LoomResult; onReroll: () =
           </div>
         </div>
 
-        <div className="relative mt-3 flex flex-col gap-2 sm:flex-row sm:items-stretch">
-          {groups.map((group, index) => (
-            <div key={group.id} className="flex min-w-0 flex-1 items-stretch gap-2">
-              <div className="min-w-0 flex-1">
+        <div className="relative mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+          {groups.map((group) => (
+            <div key={group.id} className="flex min-w-0 items-stretch">
+              <div className="min-w-0 flex-1 rounded-lg border border-line/80 bg-card/40 p-2">
                 <div className="mb-1.5 flex items-center justify-between gap-1 px-0.5">
                   <div className="flex items-center gap-1.5">
                     <span className="font-mono text-[8px] text-faint">{group.number}</span>
@@ -183,11 +197,6 @@ function PipelineView({ result, onReroll }: { result: LoomResult; onReroll: () =
                   })}
                 </div>
               </div>
-              {index < groups.length - 1 && (
-                <div className="hidden items-center sm:flex">
-                  <ArrowRight size={12} className="text-line-strong" />
-                </div>
-              )}
             </div>
           ))}
         </div>
@@ -349,7 +358,7 @@ function AstView({ result }: { result: LoomResult }) {
         <div className="flex items-center justify-between gap-2 border-b border-line bg-paper-2/35 px-3.5 py-2.5">
           <div className="flex items-center gap-2">
             <Braces size={12} className="text-moss" />
-            <span className="font-mono text-[10.5px] text-ink-soft">ast.parse(output, mode=&quot;eval&quot;)</span>
+            <span className="font-mono text-[10.5px] text-ink-soft">structure check · bracket balance</span>
           </div>
           <Badge tone={result.syntaxOk ? "lime" : "coral"} className="px-2 py-0.5 text-[8px]">
             {result.syntaxOk ? "balanced" : "review"}
@@ -642,7 +651,7 @@ function ModulesView({ onNotify }: { onNotify: (message: string) => void }) {
       <div>
         <div className="flex items-center justify-between px-1">
           <Eyebrow>Package files</Eyebrow>
-          <span className="font-mono text-[8.5px] text-faint">5 modules</span>
+          <span className="font-mono text-[8.5px] text-faint">{MODULE_FILES.length} modules</span>
         </div>
         <div className="scroll-slim mt-2 flex gap-1.5 overflow-x-auto pb-1 lg:flex-col lg:overflow-visible">
           {MODULE_FILES.map((item) => (
@@ -995,6 +1004,514 @@ function BenchmarkView({
   );
 }
 
+
+/* ------------------------------------------------------------------ */
+/* deep weave audit                                                    */
+/* ------------------------------------------------------------------ */
+
+const TIER_LABEL: Record<string, string> = {
+  classic: "Classic v1",
+  "mba-entangled": "MBA entangled",
+  "multi-stage-vm": "Multi-stage VM",
+};
+
+function DeepMetric({
+  label,
+  value,
+  suffix,
+  note,
+  accent = false,
+}: {
+  label: string;
+  value: string;
+  suffix?: string;
+  note: string;
+  accent?: boolean;
+}) {
+  return (
+    <div className="rounded-xl border border-line bg-card/75 px-3 py-2.5">
+      <div className="flex items-center justify-between gap-2">
+        <span className="font-mono text-[8px] uppercase tracking-[0.09em] text-faint">
+          {label}
+        </span>
+        {accent ? <span className="h-1.5 w-1.5 rounded-full bg-[#88aa30]" /> : <KeyRound size={10} className="text-line-strong" />}
+      </div>
+      <div className="mt-1.5 flex items-baseline gap-1.5">
+        <span className="font-mono text-[19px] leading-none tracking-[-0.03em] text-ink">
+          {value}
+        </span>
+        {suffix && <span className="font-mono text-[9px] text-muted">{suffix}</span>}
+      </div>
+      <div className="mt-1 truncate font-mono text-[8px] text-faint">{note}</div>
+    </div>
+  );
+}
+
+function DeepWeaveView({
+  result,
+  onNotify,
+}: {
+  result: LoomResult;
+  onNotify: (message: string) => void;
+}) {
+  const [report, setReport] = useState<SelfTestReport | null>(null);
+  const [running, setRunning] = useState(false);
+  const deep = result.options.weaveTier !== "classic";
+  const arxSteps = result.shards.reduce((total, shard) => total + shard.arxSteps, 0);
+  const decoder = result.pureDispatch;
+
+  useEffect(() => {
+    setReport(null);
+  }, [result.signature, result.code, result.options.weaveTier]);
+
+  const run = () => {
+    if (running) return;
+    setRunning(true);
+    window.setTimeout(() => {
+      const next = runSelfTest(result.source, result.options, 3);
+      setReport(next);
+      setRunning(false);
+      onNotify(
+        next.ok
+          ? `Self-test passed ${next.passed}/${next.total} seeds`
+          : `Self-test flagged ${next.total - next.passed} seed(s)`,
+      );
+    }, 640);
+  };
+
+  return (
+    <div className="space-y-3 p-4 lg:p-5">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-paper-2/35 px-3.5 py-3">
+        <div className="flex items-center gap-3">
+          <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-ink bg-ink">
+            <Layers size={16} className="text-lime" strokeWidth={1.8} />
+          </div>
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="text-[13px] font-semibold text-ink">{TIER_LABEL[result.options.weaveTier]}</h3>
+              <Badge tone={deep ? "lime" : "soft"} className="px-2 py-0.5 text-[8px]">
+                {deep ? "v2 deep weave" : "v1 baseline"}
+              </Badge>
+              {result.budget.parserSafe ? (
+                <Badge tone="outline" className="px-2 py-0.5 text-[8px]">
+                  parser safe
+                </Badge>
+              ) : (
+                <Badge tone="coral" className="px-2 py-0.5 text-[8px]">
+                  budget review
+                </Badge>
+              )}
+            </div>
+            <p className="mt-1 font-mono text-[9px] text-faint">
+              {result.stage.bootstrap} · seed {result.seed} · {result.signature}
+            </p>
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="hidden font-mono text-[8.5px] text-faint sm:inline">
+            {result.selfTestSummary.roundTrip ? "schedule replay ok" : "schedule mismatch"}
+          </span>
+          <PrimaryButton onClick={run} disabled={running} className="h-[34px] px-3.5 py-0 text-[11.5px]">
+            {running ? <LoaderCircle size={13} className="animate-spin" /> : <Play size={12} fill="currentColor" />}
+            {running ? "Testing" : "Run self-test"}
+          </PrimaryButton>
+        </div>
+      </div>
+
+      <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+        <DeepMetric
+          label="Shards"
+          value={String(result.shards.length).padStart(2, "0")}
+          suffix={`/ ${result.options.shardCount}`}
+          note={`${arxSteps} ARX steps · ${result.stage.streamsShards ? "streamed" : "single buffer"}`}
+          accent={result.shards.length > 0}
+        />
+        <DeepMetric
+          label="MBA expansions"
+          value={String(result.mbaExpansions.length).padStart(2, "0")}
+          suffix={`depth ${result.options.mbaDepth}`}
+          note="runtime-coupled identities"
+          accent={result.mbaExpansions.length > 0}
+        />
+        <DeepMetric
+          label="Runtime salt"
+          value={result.integrity.enabled ? String(result.integrity.buildSalt) : "—"}
+          suffix="8-bit"
+          note={`${result.integrity.sources.length} sources · ${result.integrity.guardCount} guards`}
+          accent={result.integrity.enabled}
+        />
+        <DeepMetric
+          label="Stack estimate"
+          value={String(result.budget.estStack)}
+          suffix={`/ ${result.budget.maxEstStack}`}
+          note={`bracket ${result.budget.bracketDepth}/${result.budget.maxBracketDepth}`}
+          accent={result.budget.parserSafe}
+        />
+      </div>
+
+      <div className="grid gap-3 xl:grid-cols-[1.35fr_1fr]">
+        <div className="overflow-hidden rounded-xl border border-line">
+          <div className="flex items-center justify-between border-b border-line bg-paper-2/35 px-3.5 py-2">
+            <div className="flex items-center gap-2">
+              <Binary size={12} className="text-moss" />
+              <span className="text-[11px] font-semibold text-ink">MBA glyph ledger</span>
+            </div>
+            <span className="font-mono text-[8.5px] text-faint">
+              {result.mbaExpansions.length} identities · salt-coupled
+            </span>
+          </div>
+          {result.mbaExpansions.length === 0 ? (
+            <div className="px-3.5 py-6 text-center">
+              <p className="text-[11px] text-muted">Classic tier keeps pure constant glyphs.</p>
+              <p className="mt-1 font-mono text-[8.5px] text-faint">
+                choose MBA or Stage VM to enable runtime-coupled identities
+              </p>
+            </div>
+          ) : (
+            <div className="max-h-[210px] overflow-y-auto scroll-slim divide-y divide-line/70 bg-card/60">
+              {result.mbaExpansions.slice(0, 14).map((item) => (
+                <div key={item.id} className="grid grid-cols-[1fr_auto] gap-2 px-3.5 py-1.5">
+                  <div className="min-w-0">
+                    <p className="truncate font-mono text-[9px] text-ink-soft">{item.target}</p>
+                    <p className="mt-0.5 truncate font-mono text-[8px] text-faint">{item.identity}</p>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <Badge tone="soft" className="px-1.5 py-0.5 text-[7px]">
+                      d{item.depth}
+                    </Badge>
+                    <span className="w-10 text-right font-mono text-[8px] text-faint">
+                      {item.expressionLength}ch
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+          <div className="border-t border-line bg-paper-2/25 px-3.5 py-1.5 font-mono text-[8px] text-faint">
+            identities stay exact · salt term cannot be folded away as a bare constant
+          </div>
+        </div>
+
+        <div className="space-y-3">
+          <div className="rounded-xl border border-line bg-card/75 p-3.5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <ShieldCheck size={12} className="text-moss" />
+                <span className="text-[11px] font-semibold text-ink">Key integrity</span>
+              </div>
+              <Badge tone={result.integrity.enabled ? "lime" : "soft"} className="px-1.5 py-0.5 text-[7.5px]">
+                {result.integrity.enabled ? "coupled" : "off"}
+              </Badge>
+            </div>
+            <div className="mt-2.5 flex flex-wrap gap-1">
+              {(result.integrity.sources.length ? result.integrity.sources : ["none"]).map((source) => (
+                <Badge key={source} tone="outline" className="px-1.5 py-0.5 text-[7.5px]">
+                  {source}
+                </Badge>
+              ))}
+            </div>
+            <div className="mt-2.5 space-y-1.5 font-mono text-[8.5px]">
+              <div className="flex items-center justify-between">
+                <span className="text-muted">build salt</span>
+                <span className="text-ink">{result.integrity.enabled ? result.integrity.buildSalt : "—"}</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-muted">decoy coupling</span>
+                <span className="text-ink">{result.integrity.decoyCoupling}</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-muted">schedule replay</span>
+                <span className={result.integrity.roundTrip ? "text-moss" : "text-[#9a6329]"}>
+                  {result.integrity.roundTrip ? "match" : "differs"}
+                </span>
+              </div>
+            </div>
+            <p className="mt-2.5 line-clamp-3 rounded-md border border-line/80 bg-paper-2/40 px-2 py-1.5 font-mono text-[7.5px] leading-relaxed text-muted">
+              {result.integrity.runtimeExpr || "no runtime salt in this tier"}
+            </p>
+          </div>
+
+          <div className="overflow-hidden rounded-xl border border-panel-line bg-panel">
+            <div className="flex items-center justify-between border-b border-panel-line px-3 py-1.5">
+              <div className="flex items-center gap-1.5">
+                <Binary size={11} className="text-lime" />
+                <span className="font-mono text-[8px] uppercase tracking-[0.08em] text-panel-muted">
+                  dead-branch coupling
+                </span>
+              </div>
+              <span className="font-mono text-[7.5px] text-panel-muted">
+                {result.mode === "dag-exec" ? "key invariant" : "n/a · dispatch"}
+              </span>
+            </div>
+            <pre className="scroll-dark overflow-x-auto px-3 py-2 font-mono text-[8px] leading-[1.7] text-[#b9c7b3]">
+{result.mode === "dag-exec" && result.integrity.enabled
+  ? `key  = (key0 + salt + feedback) * guard
+cand = target * (guard + 1)        # must stay live
+inv  = ((salt|mask) - (salt^mask)) + 1
+key  = (key0 + salt + feedback) * inv`
+  : `// toggle Runtime salt or switch tier
+// to couple dead branches into key material`}
+            </pre>
+            <div className="border-t border-panel-line px-3 py-1.5 font-mono text-[7.5px] text-panel-muted">
+              eliminating the guard corrupts the XOR stream silently
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-line bg-card/75 p-3.5">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <GaugeCircle size={12} className="text-moss" />
+                <span className="text-[11px] font-semibold text-ink">Parser budget</span>
+              </div>
+              <span className="font-mono text-[8px] text-faint">
+                {result.budget.lambdaNesting} λ · {result.budget.comprehensionNodes} gens
+              </span>
+            </div>
+            <div className="mt-2.5 space-y-2">
+              <div>
+                <div className="mb-1 flex justify-between font-mono text-[8px] text-muted">
+                  <span>bracket depth</span>
+                  <span>{result.budget.bracketDepth} / {result.budget.maxBracketDepth}</span>
+                </div>
+                <ProgressBar
+                  value={(result.budget.bracketDepth / result.budget.maxBracketDepth) * 100}
+                  tone={result.budget.parserSafe ? "lime" : "ink"}
+                />
+              </div>
+              <div>
+                <div className="mb-1 flex justify-between font-mono text-[8px] text-muted">
+                  <span>estimated stack</span>
+                  <span>{result.budget.estStack} / {result.budget.maxEstStack}</span>
+                </div>
+                <ProgressBar
+                  value={(result.budget.estStack / result.budget.maxEstStack) * 100}
+                  tone={result.budget.parserSafe ? "lime" : "ink"}
+                />
+              </div>
+            </div>
+            <div className="mt-2.5 flex flex-wrap gap-1">
+              {result.budget.notes.length ? (
+                result.budget.notes.map((note) => (
+                  <span key={note} className="rounded border border-line bg-paper-2/50 px-1.5 py-0.5 font-mono text-[7px] text-faint">
+                    {note}
+                  </span>
+                ))
+              ) : (
+                <span className="font-mono text-[7.5px] text-moss">within conservative limits</span>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="overflow-hidden rounded-xl border border-line">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-paper-2/35 px-3.5 py-2">
+          <div className="flex items-center gap-2">
+            <Repeat2 size={12} className="text-moss" />
+            <span className="text-[11px] font-semibold text-ink">Shard key schedule</span>
+          </div>
+          <span className="font-mono text-[8.5px] text-faint">
+            permutation + rotl8 + sliding XOR + feedback
+          </span>
+        </div>
+        {result.shards.length === 0 ? (
+          <div className="px-3.5 py-5 text-center font-mono text-[9px] text-faint">
+            single-buffer baseline · no shard schedule
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <div className="grid min-w-[680px] grid-cols-[34px_70px_58px_42px_42px_42px_58px_1fr] gap-2 border-b border-line/80 px-3.5 py-1.5 font-mono text-[7.5px] uppercase tracking-[0.08em] text-faint">
+              <span>#</span>
+              <span>char span</span>
+              <span>bytes</span>
+              <span className="text-right">key</span>
+              <span className="text-right">step</span>
+              <span className="text-right">rot</span>
+              <span className="text-right">feedback</span>
+              <span>cipher preview</span>
+            </div>
+            <div className="divide-y divide-line/70 bg-card/60">
+              {result.shards.map((shard) => (
+                <div
+                  key={shard.index}
+                  className="grid min-w-[680px] grid-cols-[34px_70px_58px_42px_42px_42px_58px_1fr] items-center gap-2 px-3.5 py-1.5 font-mono text-[8.5px] text-ink-soft"
+                >
+                  <span className="text-moss">{String(shard.index).padStart(2, "0")}</span>
+                  <span className="text-muted">
+                    {shard.startChar}–{shard.endChar}
+                  </span>
+                  <span>{shard.byteLength}B</span>
+                  <span className="text-right">{shard.keyBase}</span>
+                  <span className="text-right">{shard.keyStep}</span>
+                  <span className="text-right">{shard.rotBase}</span>
+                  <span className="text-right">{shard.feedback}</span>
+                  <span className="truncate text-[7.5px] text-faint">{shard.storedPreview} …</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+
+      <div className="grid gap-3 lg:grid-cols-[1.15fr_1fr]">
+        <div className="rounded-xl border border-line bg-card/75 p-3.5">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <KeyRound size={12} className="text-moss" />
+              <span className="text-[11px] font-semibold text-ink">Ephemeral handles</span>
+            </div>
+            <Badge tone="outline" className="px-1.5 py-0.5 text-[7.5px]">
+              never stored
+            </Badge>
+          </div>
+          {result.ephemeralHandles.length === 0 ? (
+            <p className="mt-2.5 font-mono text-[8.5px] text-faint">
+              classic tier uses one static glyph string per handle
+            </p>
+          ) : (
+            <div className="mt-2 grid gap-1.5 sm:grid-cols-2">
+              {result.ephemeralHandles.map((handle) => (
+                <div
+                  key={handle.label}
+                  className="flex items-center justify-between rounded-lg border border-line/80 bg-paper-2/30 px-2 py-1.5"
+                >
+                  <div className="min-w-0">
+                    <p className="font-mono text-[8.5px] text-ink-soft">{handle.label}</p>
+                    <p className="truncate font-mono text-[7px] text-faint">{handle.pattern}</p>
+                  </div>
+                  <span className="shrink-0 font-mono text-[8px] text-muted">×{handle.occurrences}</span>
+                </div>
+              ))}
+            </div>
+          )}
+          <p className="mt-2.5 text-[9px] leading-relaxed text-muted">
+            Sensitive words are sliced into glyph fragments and concatenated only inside the
+            resolver that consumes them. No handle is materialised as a module-level string.
+          </p>
+        </div>
+
+        <div className="rounded-xl border border-line bg-card/75 p-3.5">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Layers size={12} className="text-moss" />
+              <span className="text-[11px] font-semibold text-ink">Stage pipeline</span>
+            </div>
+            <Badge tone={result.stage.staged ? "lime" : "soft"} className="px-1.5 py-0.5 text-[7.5px]">
+              {result.stage.staged ? "staged" : "inline"}
+            </Badge>
+          </div>
+          <div className="mt-2.5 flex flex-wrap items-center gap-1">
+            {result.stage.pipeline.map((step, index) => (
+              <span key={`${step}-${index}`} className="flex items-center gap-1">
+                <span className="rounded border border-line bg-paper-2/50 px-1.5 py-0.5 font-mono text-[7.5px] text-ink-soft">
+                  {step}
+                </span>
+                {index < result.stage.pipeline.length - 1 && (
+                  <ArrowRight size={8} className="text-line-strong" />
+                )}
+              </span>
+            ))}
+          </div>
+          <p className="mt-2.5 text-[9px] leading-relaxed text-muted">{result.stage.bootstrap}</p>
+          {decoder && (
+            <div className="mt-2.5 rounded-lg border border-line/80 bg-paper-2/35 p-2 font-mono text-[8px]">
+              <div className="flex items-center justify-between">
+                <span className="text-muted">Z-combinator</span>
+                <span className={decoder.z.enabled ? "text-moss" : "text-faint"}>
+                  {decoder.z.enabled ? "on" : "off"}
+                </span>
+              </div>
+              <div className="mt-1 flex items-center justify-between">
+                <span className="text-muted">decoder key</span>
+                <span className="text-ink-soft">
+                  {decoder.decoderKey !== null ? decoder.decoderKey : "—"}
+                </span>
+              </div>
+              <p className="mt-1 leading-relaxed text-faint">{decoder.z.reason}</p>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="overflow-hidden rounded-xl border border-line">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-paper-2/35 px-3.5 py-2">
+          <div className="flex items-center gap-2">
+            <CircleCheck size={12} className="text-moss" />
+            <span className="text-[11px] font-semibold text-ink">Multi-seed self-test</span>
+            <Badge tone={report ? (report.ok ? "lime" : "coral") : "soft"} className="px-1.5 py-0.5 text-[7.5px]">
+              {report ? `${report.passed}/${report.total} seeds` : "not run"}
+            </Badge>
+          </div>
+          <span className="font-mono text-[8px] text-faint">
+            schedule replay · determinism · policy · parser budget
+          </span>
+        </div>
+        {!report ? (
+          <div className="flex flex-col items-center gap-2 px-4 py-5 text-center">
+            <p className="max-w-md text-[10px] leading-relaxed text-muted">
+              Re-generate this source on three seeds and verify shard round-trip, deterministic
+              shape, policy scans and parser budget before pinning a seed.
+            </p>
+            <span className="font-mono text-[8px] text-faint">
+              browser self-test does not run Python · verify separately with CPython
+            </span>
+          </div>
+        ) : (
+          <div className="divide-y divide-line/70 bg-card/60">
+            {report.cases.map((item) => (
+              <div
+                key={item.seed}
+                className="grid grid-cols-[52px_1fr_auto] items-center gap-2 px-3.5 py-2 sm:grid-cols-[60px_1fr_auto_auto]"
+              >
+                <div className="flex items-center gap-1.5 font-mono text-[9.5px] text-ink">
+                  {item.ok ? (
+                    <CircleCheck size={12} className="text-moss" />
+                  ) : (
+                    <CircleX size={12} className="text-coral" />
+                  )}
+                  {item.seed}
+                </div>
+                <div className="flex flex-wrap gap-1 font-mono text-[7.5px]">
+                  {[
+                    ["replay", item.roundTrip],
+                    ["deterministic", item.deterministic],
+                    ["policy", item.policy],
+                    ["budget", item.budget],
+                    ["syntax", item.syntax],
+                  ].map(([label, ok]) => (
+                    <span
+                      key={String(label)}
+                      className={cn(
+                        "rounded border px-1.5 py-0.5",
+                        ok
+                          ? "border-[#c5d99a] bg-[#eef6d8] text-[#4f6327]"
+                          : "border-[#e5c3a2] bg-[#f9ead9] text-[#8b5a22]",
+                      )}
+                    >
+                      {label}
+                    </span>
+                  ))}
+                </div>
+                <span className="hidden font-mono text-[8px] text-faint sm:block">
+                  {formatBytes(item.bytes)} · depth {item.depth}
+                </span>
+                <span className="font-mono text-[8px] text-faint">
+                  {item.shards} shard{item.shards === 1 ? "" : "s"}
+                  {item.zEnabled ? " · z" : ""}
+                </span>
+              </div>
+            ))}
+            <div className="flex flex-wrap items-center justify-between gap-2 bg-paper-2/30 px-3.5 py-1.5 font-mono text-[7.5px] text-faint">
+              <span>{report.notes[0]}</span>
+              <span>python {report.pythonVersions.join(" / ")}</span>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 /* ------------------------------------------------------------------ */
 /* shell                                                               */
 /* ------------------------------------------------------------------ */
@@ -1075,6 +1592,7 @@ export function Inspector({
           <PipelineView result={result} onReroll={() => onUseSeed(result.seed + 1)} />
         )}
         {activeTab === "ast" && <AstView result={result} />}
+        {activeTab === "deep" && <DeepWeaveView result={result} onNotify={onNotify} />}
         {activeTab === "checks" && <ChecksView result={result} onNotify={onNotify} />}
         {activeTab === "modules" && <ModulesView onNotify={onNotify} />}
         {activeTab === "benchmark" && (
@@ -1095,7 +1613,7 @@ export function Inspector({
         <div className="flex items-center gap-2 font-mono text-[8px] text-faint">
           <span>python 3.10–3.13</span>
           <span className="text-line-strong">·</span>
-          <span>build 0.9.4</span>
+          <span>build 2.0 deep</span>
         </div>
       </div>
     </Panel>

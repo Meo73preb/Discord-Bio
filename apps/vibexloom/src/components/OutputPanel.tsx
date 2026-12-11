@@ -140,6 +140,9 @@ export function OutputPanel({
               >
                 {!checksOn ? "checks muted" : clean ? "contract clean" : "review"}
               </Badge>
+              <Badge tone="outline" className="px-2 py-0.5 text-[8.5px]">
+                {result.options.weaveTier}
+              </Badge>
             </div>
           </div>
         </div>
@@ -216,9 +219,67 @@ export function OutputPanel({
             <StatCell
               label="Parse est."
               value={`${result.stats.parseMs.toFixed(1)} ms`}
-              hint={checksOn ? "ast.parse · within budget" : "checks disabled"}
+              hint={checksOn ? "estimated · structural budget" : "checks disabled"}
               accent={checksOn && result.stats.parseMs < 50}
             />
+          </div>
+        </div>
+
+        <div className="mt-3 grid grid-cols-2 gap-2 rounded-xl border border-line bg-paper-2/25 p-2 sm:grid-cols-4">
+          <div className="rounded-lg border border-line/80 bg-card/70 px-2.5 py-2">
+            <div className="font-mono text-[7.5px] uppercase tracking-[0.09em] text-faint">
+              Shards · ARX
+            </div>
+            <div className="mt-1 flex items-baseline gap-1.5">
+              <span className="font-mono text-[15px] leading-none text-ink">
+                {String(result.shards.length).padStart(2, "0")}
+              </span>
+              <span className="font-mono text-[8px] text-muted">
+                {result.stage.streamsShards ? "streamed" : "single"}
+              </span>
+            </div>
+          </div>
+          <div className="rounded-lg border border-line/80 bg-card/70 px-2.5 py-2">
+            <div className="font-mono text-[7.5px] uppercase tracking-[0.09em] text-faint">
+              MBA glyphs
+            </div>
+            <div className="mt-1 flex items-baseline gap-1.5">
+              <span className="font-mono text-[15px] leading-none text-ink">
+                {String(result.mbaExpansions.length).padStart(2, "0")}
+              </span>
+              <span className="font-mono text-[8px] text-muted">d{result.options.mbaDepth}</span>
+            </div>
+          </div>
+          <div className="rounded-lg border border-line/80 bg-card/70 px-2.5 py-2">
+            <div className="font-mono text-[7.5px] uppercase tracking-[0.09em] text-faint">
+              Runtime salt
+            </div>
+            <div className="mt-1 flex items-baseline gap-1.5">
+              <span className="font-mono text-[15px] leading-none text-ink">
+                {result.integrity.enabled ? String(result.integrity.buildSalt) : "—"}
+              </span>
+              <span className="font-mono text-[8px] text-muted">
+                {result.integrity.guardCount} guards
+              </span>
+            </div>
+          </div>
+          <div className="rounded-lg border border-line/80 bg-card/70 px-2.5 py-2">
+            <div className="font-mono text-[7.5px] uppercase tracking-[0.09em] text-faint">
+              Stack budget
+            </div>
+            <div className="mt-1 flex items-baseline gap-1.5">
+              <span className="font-mono text-[15px] leading-none text-ink">
+                {result.budget.estStack}
+              </span>
+              <span
+                className={cn(
+                  "font-mono text-[8px]",
+                  result.budget.parserSafe ? "text-moss" : "text-[#9a6329]",
+                )}
+              >
+                /{result.budget.maxEstStack}
+              </span>
+            </div>
           </div>
         </div>
 
@@ -262,6 +323,32 @@ export function OutputPanel({
             title={`${result.stats.inlineUsed} / ${result.stats.inlineBudget} inline`}
             detail="use_count = 1 gate"
           />
+          <PolicyRow
+            ok={!result.integrity.enabled || result.integrity.roundTrip}
+            title={
+              result.integrity.enabled
+                ? `${result.integrity.sources.length} salt source${result.integrity.sources.length === 1 ? "" : "s"}`
+                : "classic salt off"
+            }
+            detail={
+              result.integrity.enabled
+                ? `guard × key · replay ${result.integrity.roundTrip ? "ok" : "differs"}`
+                : "no runtime key coupling"
+            }
+          />
+          <PolicyRow
+            ok={result.options.weaveTier === "classic" || result.shards.length > 0}
+            title={
+              result.options.weaveTier === "classic"
+                ? "single-buffer baseline"
+                : `${result.shards.length} shard decoder${result.shards.length === 1 ? "" : "s"}`
+            }
+            detail={
+              result.options.weaveTier === "classic"
+                ? "v1 byte raw"
+                : `${result.budget.comprehensionNodes} scoped generator(s) · no full-buffer dump`
+            }
+          />
         </div>
 
         {result.warnings.length > 0 && (
@@ -283,6 +370,8 @@ export function OutputPanel({
             <span>{result.loopStyle}</span>
             <span className="text-line-strong">·</span>
             <span className="text-moss">{result.stats.expansion}× floor ratio</span>
+            <span className="text-line-strong">·</span>
+            <span>{result.options.weaveTier}</span>
           </div>
           <div className="flex items-center gap-1.5 font-mono text-[8.5px] uppercase tracking-[0.08em] text-faint">
             <ShieldCheck size={10} />
