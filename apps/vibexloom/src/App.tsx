@@ -23,6 +23,13 @@ interface ToastState {
   message: string;
 }
 
+interface LoomWorkerMessage {
+  requestId: number;
+  elapsedMs: number;
+  result?: LoomResult;
+  error?: string;
+}
+
 const INITIAL_OPTIONS = {
   seed: 7,
   maxDepth: 4,
@@ -55,6 +62,11 @@ export default function App() {
   const [toast, setToast] = useState<ToastState | null>(null);
   const [mobileNav, setMobileNav] = useState(false);
   const toastTimer = useRef<number | null>(null);
+  const workerRef = useRef<Worker | null>(null);
+  const requestIdRef = useRef(0);
+  const requestKeyRef = useRef("");
+  const [generatedKey, setGeneratedKey] = useState(() => JSON.stringify([DEFAULT_PRESET.source, INITIAL_OPTIONS]));
+  const [processingError, setProcessingError] = useState<string | null>(null);
 
   const options = useMemo(
     () => ({
@@ -72,6 +84,8 @@ export default function App() {
   );
 
   const preset = PAYLOAD_PRESETS.find((item) => item.id === presetId) ?? DEFAULT_PRESET;
+  const currentKey = JSON.stringify([source, options]);
+  const inputIsDirty = currentKey !== generatedKey;
 
   const notify = useCallback((message: string) => {
     if (toastTimer.current) window.clearTimeout(toastTimer.current);
@@ -83,20 +97,50 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    setPending(true);
-    const timer = window.setTimeout(() => {
-      setResult(generate(source, options));
+    const worker = new Worker(new URL("./lib/loom.worker.ts", import.meta.url), { type: "module" });
+    workerRef.current = worker;
+    worker.onmessage = (event: MessageEvent<LoomWorkerMessage>) => {
+      const message = event.data;
+      if (message.requestId !== requestIdRef.current) return;
       setPending(false);
-    }, 190);
-    return () => window.clearTimeout(timer);
-  }, [source, options]);
+      if (message.result) {
+        setResult(message.result);
+        setGeneratedKey(requestKeyRef.current);
+        setProcessingError(null);
+        notify(`Woven · ${message.elapsedMs.toFixed(1)} ms · ${formatBytes(message.result.stats.bytes)}`);
+      } else {
+        setProcessingError(message.error || "Worker generation failed.");
+      }
+    };
+    worker.onerror = (event) => {
+      setPending(false);
+      setProcessingError(event.message || "Worker failed to start.");
+    };
+    return () => {
+      worker.terminate();
+      workerRef.current = null;
+    };
+  }, [notify]);
 
   const weaveNow = useCallback(() => {
-    const next = generate(source, options);
-    setResult(next);
-    setPending(false);
-    notify(`Woven · seed ${next.seed} · ${formatBytes(next.stats.bytes)}`);
-  }, [source, options, notify]);
+    if (pending) return;
+    const worker = workerRef.current;
+    if (!worker) {
+      setProcessingError("Background worker is unavailable.");
+      return;
+    }
+    const requestId = requestIdRef.current + 1;
+    requestIdRef.current = requestId;
+    requestKeyRef.current = currentKey;
+    setProcessingError(null);
+    setPending(true);
+    try {
+      worker.postMessage({ requestId, source, options });
+    } catch (error) {
+      setPending(false);
+      setProcessingError(error instanceof Error ? error.message : String(error));
+    }
+  }, [currentKey, options, pending, source]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -163,6 +207,10 @@ export default function App() {
   };
 
   const exportOutput = () => {
+    if (inputIsDirty || pending) {
+      notify("Click Weave expression to update the output before exporting.");
+      return;
+    }
     const blob = new Blob([result.code, "\n"], { type: "text/x-python;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
@@ -364,6 +412,7 @@ export default function App() {
                 checksOn={checksOn}
                 signature={signature}
                 pending={pending}
+                inputIsDirty={inputIsDirty}
                 onSeed={setSeed}
                 onMaxDepth={setMaxDepth}
                 onInlineBudget={setInlineBudget}
@@ -376,6 +425,21 @@ export default function App() {
             </div>
 
             <div className="min-w-0 space-y-4">
+              {(inputIsDirty || pending || processingError) && (
+                <div
+                  role={processingError ? "alert" : "status"}
+                  className={`rounded-lg border px-3 py-2 font-mono text-[10px] ${
+                    processingError
+                      ? "border-red-300 bg-red-50 text-red-800"
+                      : "border-line bg-card/80 text-muted"
+                  }`}
+                >
+                  {processingError ||
+                    (pending
+                      ? "Worker is processing the requested snapshot."
+                      : "Source or configuration changed. Previous output stays unchanged until you click Weave expression.")}
+                </div>
+              )}
               <OutputPanel result={result} pending={pending} checksOn={checksOn} onNotify={notify} />
               <ContractSnapshot result={result} onUseSeed={handleUseSeed} onNotify={notify} />
             </div>

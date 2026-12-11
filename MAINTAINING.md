@@ -18,14 +18,20 @@ Không sửa bundle đã build trong `public/vibexloom/`. Sửa nguồn trong `a
 
 ## Chỉnh app hoặc giao diện
 
-- Giao diện trang chính: `public/index.html`, `public/styles/main.css` và `public/scripts/`.
+- Giao diện trang chính: `public/index.html`, `public/styles/main.css`, `public/styles/discord-card.min.css` và `public/scripts/`.
 - Giao diện VibeXloom: `apps/vibexloom/src/`.
 - URL gốc của app: `apps/vibexloom/vite.config.ts` có `base: "/vibexloom/"`.
 - App tự thêm hash gốc `#/` nếu người dùng mở `/vibexloom/` mà chưa có fragment.
 - Build app ghi vào `public/vibexloom/`; Vite tắt source map và nén bundle production.
 - Metadata trang chính và app lần lượt nằm ở `public/index.html` và `apps/vibexloom/index.html`.
+- Việc đổi source hoặc cấu hình không tự tạo output. Người dùng bấm `Weave expression` hoặc `Ctrl+Enter`; output cũ được giữ lại cho tới khi tác vụ mới hoàn tất, và không thể export khi input đã đổi.
+- `apps/vibexloom/src/lib/loom.worker.ts` chạy tác vụ trong Web Worker để giữ giao diện phản hồi. Mỗi lần tạo vẫn là một tác vụ đơn; cần benchmark riêng trước khi gọi đây là tăng tốc đa lõi.
 
 Sau khi đổi đường dẫn, rà lại `public/manus-routes.json`, canonical URL, sitemap, liên kết điều hướng và kiểm thử.
+
+## Thẻ Discord — giữ nguyên nội dung
+
+Discord component embed (`script#discord:component-embed`) và liên kết hồ sơ (`.presence-discord-link`) được khôi phục từ commit `7199bbe77e4182bf9a9d16e543e3c97faf2da11d`. Không sửa nội dung, ID, URL, nhãn, màu hoặc hình của hai block này. `scripts/check-site.mjs` khóa hash để phát hiện mọi thay đổi ngoài ý muốn. Chỉ thay đổi khi Phúc yêu cầu rõ ràng.
 
 ## Kiểm thử trước khi push
 

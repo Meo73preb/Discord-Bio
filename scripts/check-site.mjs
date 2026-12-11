@@ -1,6 +1,7 @@
 import { access, readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { createHash } from "node:crypto";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const publicDir = path.join(root, "public");
@@ -11,6 +12,7 @@ const fail = (message) => errors.push(message);
 const required = [
   "public/index.html", "public/404.html", "public/_headers", "public/robots.txt", "public/sitemap.xml",
   "public/manus-routes.json", "public/assets/tea-cat.webp", "public/assets/tea-mark.svg",
+  "public/assets/discord-mark.svg", "public/styles/discord-card.min.css",
   "public/assets/bau-troi-moi.mp3", "public/styles/main.css", "public/styles/404.css",
   "public/scripts/boot.js", "public/scripts/app.js", "public/vibexloom/index.html",
   "src/index.js", "wrangler.jsonc", "README.md", "MAINTAINING.md",
@@ -42,7 +44,7 @@ async function checkHtml(file, doc) {
     if (relative.includes("..")) { fail(`${file}: URL vượt thư mục public — ${value}`); continue; }
     if (!(await exists(relative))) fail(`${file}: không tìm thấy tài nguyên — ${value}`);
   }
-  if (/<script(?![^>]*\bsrc=)[^>]*>/i.test(doc)) fail(`${file}: không cho phép JavaScript nội tuyến.`);
+  if (/<script(?![^>]*\bsrc=)(?![^>]*\btype=["']application\/json["'])[^>]*>/i.test(doc)) fail(`${file}: không cho phép JavaScript nội tuyến.`);
   if (/\sstyle=["']/i.test(doc)) fail(`${file}: không cho phép thuộc tính style nội tuyến.`);
 }
 await checkHtml("public/index.html", html);
@@ -59,6 +61,12 @@ if (!boot.includes("audio.play()") || !html.includes('preload="none"') || /autop
 if (!app.includes("api.lanyard.rest") || !app.includes("spotify-widget")) fail("Thiếu đồng bộ Discord/Spotify.");
 if (/<script(?![^>]*\bsrc=)[^>]*>/i.test(notFound) || /\sstyle=["']/i.test(notFound)) fail("Trang 404 phải tuân thủ CSP không nội tuyến.");
 if (!appHtml.includes("meo-mate.site/vibexloom/")) fail("Thiếu canonical URL cho app.");
+
+const discordComponent = html.match(/<script id="discord:component-embed" type="application\/json">[\s\S]*?<\/script>/)?.[0] || "";
+const discordProfile = html.match(/<a class="presence-discord-link"[\s\S]*?<\/a>/)?.[0] || "";
+const stableHash = (value) => createHash("sha256").update(value.replace(/\s+/g, " ").trim()).digest("hex");
+if (stableHash(discordComponent) !== "1ab92e843a6e09a869b1949de87ce2b195d54da2712c304a1084b792f4ce6e67") fail("Discord component embed bị thiếu hoặc đã thay đổi so với snapshot đã khóa.");
+if (stableHash(discordProfile) !== "6dacd0dd942605c81a9832a0b9fa4ecb93028f86caddd43f5ba39a5bfc0b2ec1") fail("Discord profile card bị thiếu hoặc đã thay đổi so với snapshot đã khóa.");
 
 const secretPatterns = [
   [/\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{25,}\b/, "GitHub token"],

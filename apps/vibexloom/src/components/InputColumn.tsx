@@ -210,6 +210,7 @@ export function ConfigPanel({
   checksOn,
   signature,
   pending,
+  inputIsDirty,
   onSeed,
   onMaxDepth,
   onInlineBudget,
@@ -236,6 +237,7 @@ export function ConfigPanel({
   checksOn: boolean;
   signature: string;
   pending: boolean;
+  inputIsDirty: boolean;
   onSeed: (seed: number) => void;
   onMaxDepth: (value: number) => void;
   onInlineBudget: (value: number) => void;
@@ -580,7 +582,7 @@ export function ConfigPanel({
         <PrimaryButton onClick={onWeave} className="h-11 w-full justify-between px-3.5">
           <span className="flex items-center gap-2">
             <SlidersHorizontal size={14} strokeWidth={2} />
-            <span>Weave expression</span>
+            <span>{pending ? "Working in background…" : "Weave expression"}</span>
             {pending && <span className="h-1.5 w-1.5 rounded-full bg-moss/60 pulse-dot" />}
           </span>
           <span className="rounded border border-ink/25 bg-white/20 px-1.5 py-0.5 font-mono text-[9px] font-medium text-ink/65">
@@ -590,7 +592,9 @@ export function ConfigPanel({
 
         <div className="flex items-center justify-between font-mono text-[8.5px] text-faint">
           <span className="truncate">sig {signature || "pending"}</span>
-          <span className="shrink-0 uppercase tracking-[0.08em]">same seed → same shape</span>
+          <span className="shrink-0 uppercase tracking-[0.08em]">
+            {pending ? "worker running" : inputIsDirty ? "changes pending" : "same seed → same shape"}
+          </span>
         </div>
       </div>
     </Panel>
