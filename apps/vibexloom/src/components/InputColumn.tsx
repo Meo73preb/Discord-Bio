@@ -13,7 +13,7 @@ import {
   Repeat2,
   Binary,
 } from "lucide-react";
-import type { Mode, WeaveTier } from "@/lib/loom";
+import type { Mode, WeaveTier } from "@/lib/types";
 import type { PayloadPreset } from "@/data/presets";
 import { cn } from "@/utils/cn";
 import {

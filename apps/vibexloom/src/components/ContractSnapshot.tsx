@@ -1,18 +1,25 @@
 import { Check, Dices, FlaskConical, Terminal } from "lucide-react";
-import { getCoverage, type LoomResult } from "@/lib/loom";
+import type { Engine } from "@/lib/engine";
+import type { LoomResult } from "@/lib/types";
+import { useAsyncValue } from "@/lib/useAsyncValue";
 import { cn } from "@/utils/cn";
 import { Badge, CopyButton, Eyebrow, Panel, StatusMark } from "@/components/ui";
 
 export function ContractSnapshot({
   result,
+  engine,
   onUseSeed,
   onNotify,
 }: {
   result: LoomResult;
+  engine: Engine;
   onUseSeed: (seed: number) => void;
   onNotify: (message: string) => void;
 }) {
-  const coverage = getCoverage(result.source);
+  const { value: coverage } = useAsyncValue(
+    () => engine.getCoverage(result.source),
+    [result.signature, result.source],
+  );
   const command = `python cli.py payload.py --seed ${result.seed} --max-depth ${result.options.maxDepth} --inline-budget ${result.options.inlineBudget} --mode ${result.mode} --check`;
   const deepConfig = `tier=${result.options.weaveTier} · mba=${result.options.mbaDepth} · shards=${result.options.shardCount} · salt=${result.options.codeIntegritySalt ? "on" : "off"} · z=${result.options.zCombinatorLoop ? "on" : "off"}`;
 
@@ -34,8 +41,8 @@ export function ContractSnapshot({
     },
     {
       label: "Payload edges",
-      value: `${coverage.unicode ? "Unicode" : "ASCII"} · ${coverage.empty ? "empty" : "no empty"}`,
-      ok: coverage.unicode || coverage.empty,
+      value: `${coverage?.unicode ? "Unicode" : "ASCII"} · ${coverage?.empty ? "empty" : "no empty"}`,
+      ok: Boolean(coverage?.unicode || coverage?.empty),
     },
     {
       label: "Shard schedule replay",

@@ -9,8 +9,8 @@ import {
   ShieldCheck,
   TriangleAlert,
 } from "lucide-react";
-import type { LoomResult } from "@/lib/loom";
-import { formatBytes } from "@/lib/loom";
+import type { LoomResult } from "@/lib/types";
+import { formatBytes } from "@/lib/format";
 import { cn } from "@/utils/cn";
 import {
   Badge,

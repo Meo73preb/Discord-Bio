@@ -10,7 +10,9 @@ public/               Tệp tĩnh được Workers phát hành
   styles/              CSS trang chính
   vibexloom/            Bundle production được build từ apps/vibexloom
 src/index.js           Worker: host allowlist, phương thức và fallback 404
-scripts/               Kiểm tra build và máy chủ preview
+scripts/               Kiểm tra/build, preview Node và preview Python
+  serve.py              Máy chủ preview Python, chỉ phục vụ thư mục public
+tests/                  Unit test cho máy chủ preview Python
 wrangler.jsonc         Binding, static assets, host và routing Worker
 ```
 
@@ -38,6 +40,12 @@ Archive Python mới là một obfuscator Python chạy qua PyScript/Pyodide; n�
 ## Thẻ Discord — giữ nguyên nội dung
 
 Discord component embed (`script#discord:component-embed`) và liên kết hồ sơ (`.presence-discord-link`) được khôi phục từ commit `7199bbe77e4182bf9a9d16e543e3c97faf2da11d`. Không sửa nội dung, ID, URL, nhãn, màu hoặc hình của hai block này. `scripts/check-site.mjs` khóa hash để phát hiện mọi thay đổi ngoài ý muốn. Chỉ thay đổi khi Phúc yêu cầu rõ ràng.
+
+## Preview bằng Python
+
+Sau `npm ci` và `npm run build`, có thể dùng `python3 scripts/serve.py --port 8000` rồi mở `http://127.0.0.1:8000/`. Server chỉ dùng cho preview cục bộ, mặc định bind vào loopback; nó giữ CSP riêng cho loader Pyodide, trả 404 thật, giới hạn GET/HEAD và hỗ trợ byte-range cho audio. Không phơi máy chủ `http.server` trực tiếp ra Internet để thay cho production server/Cloudflare Worker.
+
+`npm run check` chạy kiểm tra website và `unittest` cho máy chủ Python. Chỉnh giao diện/app vẫn cần sửa HTML/CSS/JS hoặc React; Python preview chỉ phục vụ các tệp đã build, không biến UI thành Python.
 
 ## Kiểm thử trước khi push
 

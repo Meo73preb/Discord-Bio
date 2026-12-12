@@ -1,6 +1,8 @@
 node_modules/
 apps/vibexloom/node_modules/
 apps/vibexloom/dist/
+__pycache__/
+*.py[cod]
 .wrangler/
 .dev.vars
 .env
@@ -8,3 +10,10 @@ apps/vibexloom/dist/
 !.env.example
 .DS_Store
 *.log
+
+# Phase 3 — Pyodide engine build artifacts (never commit obfuscated payloads)
+.build/
+public/vibexloom-loader/payload*.py
+public/vibexloom-loader/manifest.json
+python/dist/
+project.zip

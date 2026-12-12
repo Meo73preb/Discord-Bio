@@ -16,6 +16,7 @@ const required = [
   "public/assets/bau-troi-moi.mp3", "public/styles/main.css", "public/styles/404.css",
   "public/scripts/boot.js", "public/scripts/app.js", "public/vibexloom/index.html",
   "src/index.js", "wrangler.jsonc", "README.md", "MAINTAINING.md",
+  "scripts/serve.py", "tests/test_serve.py",
   "apps/vibexloom/package.json", "apps/vibexloom/package-lock.json", "apps/vibexloom/src/App.tsx",
 ];
 for (const file of required) if (!(await exists(file))) fail(`Thiếu tệp cần thiết: ${file}`);
@@ -80,7 +81,7 @@ async function walk(dir) {
   const entries = await readdir(dir, { withFileTypes: true });
   const files = [];
   for (const entry of entries) {
-    if ([".git", "node_modules", ".wrangler"].includes(entry.name)) continue;
+    if ([".git", "node_modules", ".wrangler", "__pycache__"].includes(entry.name)) continue;
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) files.push(...await walk(full));
     else if (!/\.(?:webp|png|jpg|jpeg|ico|mp3|zip)$/i.test(entry.name)) files.push(full);

@@ -1,13 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowUpRight, Check, Menu, ShieldCheck, Sparkles, X } from "lucide-react";
-import {
-  generate,
-  formatBytes,
-  randomSeed,
-  type LoomResult,
-  type Mode,
-  type WeaveTier,
-} from "@/lib/loom";
+import { formatBytes, randomSeed } from "@/lib/format";
+import { useEngine } from "@/lib/engine";
+import type { LoomResult, Mode, WeaveTier } from "@/lib/types";
 import { DEFAULT_PRESET, PAYLOAD_PRESETS } from "@/data/presets";
 import { MODULE_FILES } from "@/data/modules";
 import { NAV_ITEMS, Sidebar, TopBar, Wordmark, type NavKey } from "@/components/Chrome";
@@ -15,19 +10,13 @@ import { ConfigPanel, SourcePanel } from "@/components/InputColumn";
 import { OutputPanel } from "@/components/OutputPanel";
 import { ContractSnapshot } from "@/components/ContractSnapshot";
 import { Inspector, type InspectorTab } from "@/components/Inspector";
+import { PyBridgePanel } from "@/components/PyBridgePanel";
 import { Badge, DotSeparator, Eyebrow, LiveDot } from "@/components/ui";
 import { cn } from "@/utils/cn";
 
 interface ToastState {
   id: number;
   message: string;
-}
-
-interface LoomWorkerMessage {
-  requestId: number;
-  elapsedMs: number;
-  result?: LoomResult;
-  error?: string;
 }
 
 const INITIAL_OPTIONS = {
@@ -43,6 +32,8 @@ const INITIAL_OPTIONS = {
 };
 
 export default function App() {
+  const engine = useEngine();
+  const { iframeRef, ready: engineReady, error: engineError } = engine;
   const [source, setSource] = useState(DEFAULT_PRESET.source);
   const [presetId, setPresetId] = useState(DEFAULT_PRESET.id);
   const [seed, setSeed] = useState(INITIAL_OPTIONS.seed);
@@ -55,16 +46,13 @@ export default function App() {
   const [zCombinatorLoop, setZCombinatorLoop] = useState(INITIAL_OPTIONS.zCombinatorLoop);
   const [codeIntegritySalt, setCodeIntegritySalt] = useState(INITIAL_OPTIONS.codeIntegritySalt);
   const [checksOn, setChecksOn] = useState(true);
-  const [result, setResult] = useState<LoomResult>(() => generate(DEFAULT_PRESET.source, INITIAL_OPTIONS));
+  const [result, setResult] = useState<LoomResult | null>(null);
   const [pending, setPending] = useState(false);
   const [activeNav, setActiveNav] = useState<NavKey>("workbench");
   const [tab, setTab] = useState<InspectorTab>("pipeline");
   const [toast, setToast] = useState<ToastState | null>(null);
   const [mobileNav, setMobileNav] = useState(false);
   const toastTimer = useRef<number | null>(null);
-  const workerRef = useRef<Worker | null>(null);
-  const requestIdRef = useRef(0);
-  const requestKeyRef = useRef("");
   const [generatedKey, setGeneratedKey] = useState(() => JSON.stringify([DEFAULT_PRESET.source, INITIAL_OPTIONS]));
   const [processingError, setProcessingError] = useState<string | null>(null);
 
@@ -96,51 +84,34 @@ export default function App() {
     }, 2800);
   }, []);
 
-  useEffect(() => {
-    const worker = new Worker(new URL("./lib/loom.worker.ts", import.meta.url), { type: "module" });
-    workerRef.current = worker;
-    worker.onmessage = (event: MessageEvent<LoomWorkerMessage>) => {
-      const message = event.data;
-      if (message.requestId !== requestIdRef.current) return;
-      setPending(false);
-      if (message.result) {
-        setResult(message.result);
-        setGeneratedKey(requestKeyRef.current);
-        setProcessingError(null);
-        notify(`Woven · ${message.elapsedMs.toFixed(1)} ms · ${formatBytes(message.result.stats.bytes)}`);
-      } else {
-        setProcessingError(message.error || "Worker generation failed.");
-      }
-    };
-    worker.onerror = (event) => {
-      setPending(false);
-      setProcessingError(event.message || "Worker failed to start.");
-    };
-    return () => {
-      worker.terminate();
-      workerRef.current = null;
-    };
-  }, [notify]);
-
-  const weaveNow = useCallback(() => {
+  const weaveNow = useCallback(async () => {
     if (pending) return;
-    const worker = workerRef.current;
-    if (!worker) {
-      setProcessingError("Background worker is unavailable.");
-      return;
-    }
-    const requestId = requestIdRef.current + 1;
-    requestIdRef.current = requestId;
-    requestKeyRef.current = currentKey;
+    const key = JSON.stringify([source, options]);
     setProcessingError(null);
     setPending(true);
+    const startedAt = Date.now();
     try {
-      worker.postMessage({ requestId, source, options });
+      const next = await engine.generate(source, options);
+      const elapsed = Date.now() - startedAt;
+      setResult(next);
+      setGeneratedKey(key);
+      setProcessingError(null);
+      notify(`Woven · ${elapsed.toFixed(1)} ms · ${formatBytes(next?.stats?.bytes ?? 0)}`);
     } catch (error) {
-      setPending(false);
       setProcessingError(error instanceof Error ? error.message : String(error));
+    } finally {
+      setPending(false);
     }
-  }, [currentKey, options, pending, source]);
+    // currentKey intentionally not a dependency — the key is derived locally.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [engine, options, pending, source, notify]);
+
+  const autoRunRef = useRef(false);
+  useEffect(() => {
+    if (autoRunRef.current || !engineReady || engineError) return;
+    autoRunRef.current = true;
+    void weaveNow();
+  }, [engineReady, engineError, weaveNow]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -207,6 +178,7 @@ export default function App() {
   };
 
   const exportOutput = () => {
+    if (!result) return;
     if (inputIsDirty || pending) {
       notify("Click Weave expression to update the output before exporting.");
       return;
@@ -228,10 +200,19 @@ export default function App() {
     notify(nextMode === "pure-lambda" ? "Pure-lambda dispatch selected" : "DAG executable mode selected");
   };
 
-  const signature = result.signature;
+  const signature = result?.signature ?? "";
 
   return (
     <div className="min-h-screen bg-paper text-ink">
+      {/* Single hidden Pyodide engine iframe — all obfuscated loom logic lives here. */}
+      <iframe
+        ref={iframeRef}
+        src="/vibexloom-loader/"
+        title="VibeXloom Pyodide engine"
+        className="hidden"
+        tabIndex={-1}
+        aria-hidden="true"
+      />
       <Sidebar active={activeNav} onNavigate={handleNav} seed={seed} />
 
       <div className="lg:pl-[230px]">
@@ -307,7 +288,7 @@ export default function App() {
                     <Check size={9} /> builtins dict / module
                   </Badge>
                   <Badge tone="lime" className="px-2 py-1 text-[8.5px]">
-                    MBA · {result.shards.length || 1} shards
+                    MBA · {(result?.shards.length || 1)} shards
                   </Badge>
                   <Badge tone="outline" className="px-2 py-1 text-[8.5px]">
                     <Check size={9} /> runtime salt
@@ -340,10 +321,10 @@ export default function App() {
                 </div>
                 <div className="relative mt-4 space-y-2 border-t border-white/10 pt-3">
                   {[
-                    ["IR nodes", String(result.stats.nodeCount)],
-                    ["λ nodes", String(result.stats.lambdaCount).padStart(2, "0")],
-                    ["AST depth", String(result.stats.astDepth)],
-                    ["parse est.", `${result.stats.parseMs.toFixed(1)}ms`],
+                    ["IR nodes", result ? String(result.stats.nodeCount) : "—"],
+                    ["λ nodes", result ? String(result.stats.lambdaCount).padStart(2, "0") : "—"],
+                    ["AST depth", result ? String(result.stats.astDepth) : "—"],
+                    ["parse est.", result ? `${result.stats.parseMs.toFixed(1)}ms` : "—"],
                   ].map(([label, value]) => (
                     <div key={label} className="flex items-center justify-between">
                       <span className="font-mono text-[8.5px] uppercase tracking-[0.07em] text-paper/40">
@@ -355,7 +336,7 @@ export default function App() {
                 </div>
                 <div className="relative mt-3 flex items-center justify-between border-t border-white/10 pt-2.5 font-mono text-[7.5px] uppercase tracking-[0.08em] text-paper/35">
                   <span>seed → shape</span>
-                  <span className="text-lime/70">{signature.split("-")[1]}</span>
+                  <span className="text-lime/70">{signature ? signature.split("-")[1] : "—"}</span>
                 </div>
               </div>
             </div>
@@ -372,7 +353,7 @@ export default function App() {
               </div>
               <div className="flex items-center gap-2 font-mono text-[8.5px] text-faint">
                 <span className="h-1.5 w-1.5 rounded-full bg-[#88aa30]" />
-                output contract {result.sensitiveHits.length === 0 ? "clean" : "review"}
+                output contract {(result?.sensitiveHits.length ?? 0) === 0 ? "clean" : "review"}
               </div>
             </div>
           </section>
@@ -436,13 +417,31 @@ export default function App() {
                 >
                   {processingError ||
                     (pending
-                      ? "Worker is processing the requested snapshot."
+                      ? "Engine is processing the requested snapshot."
                       : "Source or configuration changed. Previous output stays unchanged until you click Weave expression.")}
                 </div>
               )}
-              <OutputPanel result={result} pending={pending} checksOn={checksOn} onNotify={notify} />
-              <ContractSnapshot result={result} onUseSeed={handleUseSeed} onNotify={notify} />
+              {result ? (
+                <>
+                  <OutputPanel result={result} pending={pending} checksOn={checksOn} onNotify={notify} />
+                  <ContractSnapshot result={result} engine={engine} onUseSeed={handleUseSeed} onNotify={notify} />
+                </>
+              ) : (
+                <EnginePlaceholder
+                  ready={engineReady}
+                  error={engineError}
+                  retry={() => {
+                    autoRunRef.current = false;
+                    void weaveNow();
+                  }}
+                />
+              )}
             </div>
+          </div>
+
+          {/* python engine · bridge test */}
+          <div className="mt-4">
+            <PyBridgePanel engine={engine} />
           </div>
 
           {/* inspector ----------------------------------------------- */}
@@ -467,13 +466,22 @@ export default function App() {
                 </button>
               </div>
             </div>
-            <Inspector
-              result={result}
-              activeTab={tab}
-              onTab={handleTab}
-              onUseSeed={handleUseSeed}
-              onNotify={notify}
-            />
+            {result ? (
+              <Inspector
+                result={result}
+                engine={engine}
+                activeTab={tab}
+                onTab={handleTab}
+                onUseSeed={handleUseSeed}
+                onNotify={notify}
+              />
+            ) : (
+              <EnginePlaceholder
+                ready={engineReady}
+                error={engineError}
+                compact
+              />
+            )}
           </div>
 
           {/* scope + decisions ---------------------------------------- */}
@@ -616,6 +624,54 @@ export default function App() {
             <span className="font-mono text-[10px]">{toast.message}</span>
           </div>
         </div>
+      )}
+    </div>
+  );
+}
+
+function EnginePlaceholder({
+  ready,
+  error,
+  compact = false,
+  retry,
+}: {
+  ready: boolean;
+  error: string | null;
+  compact?: boolean;
+  retry?: () => void;
+}) {
+  const status = error
+    ? error
+    : ready
+      ? "Engine ready — awaiting first weave"
+      : "Loading the obfuscated Python engine…";
+
+  return (
+    <div
+      className={`flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-line-strong bg-paper-2/30 ${
+        compact ? "px-4 py-6" : "px-4 py-10"
+      }`}
+      role="status"
+    >
+      <div className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.1em] text-faint">
+        <span
+          className={`h-1.5 w-1.5 rounded-full ${error ? "bg-red-400" : ready ? "bg-lime" : "animate-pulse bg-line-strong"}`}
+        />
+        {status}
+      </div>
+      {error ? (
+        <button
+          type="button"
+          onClick={retry}
+          className="mt-1 inline-flex h-8 items-center rounded-lg border border-ink bg-card px-3 font-mono text-[9px] uppercase tracking-[0.08em] text-ink transition hover:bg-ink hover:text-paper"
+        >
+          Retry
+        </button>
+      ) : (
+        <p className="max-w-sm text-center text-[9.5px] leading-relaxed text-faint">
+          The engine boots pyodide + the SHA-256-checked obfuscated loom modules. First boot
+          downloads the runtime; subsequent loads are instant.
+        </p>
       )}
     </div>
   );

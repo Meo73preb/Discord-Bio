@@ -1,4 +1,4 @@
-import type { Mode } from "@/lib/loom";
+import type { Mode } from "@/lib/types";
 
 export interface PayloadPreset {
   id: string;

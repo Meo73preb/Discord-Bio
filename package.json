@@ -4,14 +4,21 @@
   "private": true,
   "description": "Trang cá nhân Trà Mèo và VibeXloom trên Cloudflare Workers Static Assets",
   "type": "module",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "build:vibexloom": "npm ci --prefix apps/vibexloom && npm run build --prefix apps/vibexloom",
-    "build": "npm run build:vibexloom && npm run check",
-    "preview": "npm run build && node scripts/preview.mjs",
-    "dev": "npm run build && wrangler dev --ip 0.0.0.0 --port 8787",
-    "check": "node scripts/check-site.mjs",
-    "deploy": "npm run build && wrangler deploy"
-  },
-  "devDependencies": { "wrangler": "4.173.0" }
+  "build": "npm run build:vibexloom && npm run build:pyodide && npm run check",
+  "preview": "npm run build && node scripts/preview.mjs",
+  "dev": "npm run build && wrangler dev --ip 0.0.0.0 --port 8787",
+  "check": "node scripts/check-site.mjs && python3 -m unittest discover -s tests -v",
+  "serve:python": "python3 scripts/serve.py",
+  "deploy": "npm run build && wrangler deploy",
+  "build:pyodide": "node scripts/build-pyodide.mjs"
+},
+  "devDependencies": {
+    "wrangler": "4.173.0",
+    "esbuild": "^0.25.0"
+  }
 }

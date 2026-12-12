@@ -26,19 +26,19 @@ import {
   CircleX,
   GaugeCircle,
 } from "lucide-react";
-import {
-  buildChecks,
-  formatBytes,
-  getCoverage,
-  runBenchmark,
-  type BenchmarkRow,
-  type DagNode,
-  type LoomOptions,
-  type LoomResult,
-  type LowerStyle,
-  runSelfTest,
-  type SelfTestReport,
-} from "@/lib/loom";
+import { formatBytes } from "@/lib/format";
+import type { Engine } from "@/lib/engine";
+import type {
+  BenchmarkRow,
+  Coverage,
+  LoomCheck,
+  DagNode,
+  LoomOptions,
+  LoomResult,
+  LowerStyle,
+  SelfTestReport,
+} from "@/lib/types";
+import { useAsyncValue } from "@/lib/useAsyncValue";
 import { MODULE_FILES, PACKAGE_TREE } from "@/data/modules";
 import { cn } from "@/utils/cn";
 import {
@@ -464,17 +464,24 @@ function AstView({ result }: { result: LoomResult }) {
 
 function ChecksView({
   result,
+  checks,
+  engine,
   onNotify,
 }: {
   result: LoomResult;
+  checks: LoomCheck[] | null;
+  engine: Engine;
   onNotify: (message: string) => void;
 }) {
-  const checks = useMemo(() => buildChecks(result), [result]);
-  const coverage = getCoverage(result.source);
+  const { value: coverage } = useAsyncValue<Coverage>(
+    () => engine.getCoverage(result.source),
+    [result.signature, result.source],
+  );
   const [running, setRunning] = useState(false);
   const [runCount, setRunCount] = useState(1);
-  const passed = checks.filter((check) => check.status === "pass").length;
-  const warnings = checks.filter((check) => check.status === "warn").length;
+  const safeChecks = checks ?? [];
+  const passed = safeChecks.filter((check) => check.status === "pass").length;
+  const warnings = safeChecks.filter((check) => check.status === "warn").length;
 
   const run = () => {
     if (running) return;
@@ -507,7 +514,7 @@ function ChecksView({
         </div>
         <div className="flex items-center gap-2">
           <span className="hidden font-mono text-[9px] text-faint sm:inline">
-            {passed} passed · {warnings} warn · {checks.length - passed - warnings} skipped
+            {passed} passed · {warnings} warn · {safeChecks.length - passed - warnings} skipped
           </span>
           <PrimaryButton onClick={run} disabled={running} className="h-[34px] px-3 py-0 text-[11.5px]">
             {running ? (
@@ -522,7 +529,7 @@ function ChecksView({
 
       <div className="grid gap-2 sm:grid-cols-4">
         {[
-          { label: "Passed", value: passed, note: "checks", tone: "text-moss" },
+          { label: "Passed", value: checks ? passed : "…", note: "checks", tone: "text-moss" },
           { label: "Parity seeds", value: 3, note: "stdout + return", tone: "text-ink" },
           { label: "Guarded words", value: 7, note: "0 plaintext hits", tone: "text-ink" },
           { label: "Parse estimate", value: `${result.stats.parseMs.toFixed(1)}ms`, note: "< 1.5s guard", tone: "text-moss" },
@@ -547,7 +554,12 @@ function ChecksView({
           <span className="text-right">time</span>
         </div>
         <div className="divide-y divide-line/80 bg-card/60">
-          {checks.map((check) => (
+          {checks === null && (
+            <div className="px-3.5 py-6 text-center text-[10.5px] text-muted">
+              Loading verification checks from the engine…
+            </div>
+          )}
+          {safeChecks.map((check) => (
             <div
               key={check.id}
               className="grid grid-cols-[20px_1fr_auto] items-start gap-3 px-3.5 py-2.5 transition hover:bg-paper-2/35 sm:grid-cols-[20px_1fr_auto_auto]"
@@ -575,15 +587,15 @@ function ChecksView({
         <div className="rounded-xl border border-line bg-card/75 p-3.5">
           <div className="flex items-center justify-between">
             <Eyebrow>Payload coverage</Eyebrow>
-            <span className="font-mono text-[8.5px] text-faint">{coverage.lines} lines</span>
+            <span className="font-mono text-[8.5px] text-faint">{coverage ? `${coverage.lines} lines` : "…"}</span>
           </div>
           <div className="mt-2.5 flex flex-wrap gap-1.5">
             {[
-              ["def", coverage.def],
-              ["if / elif / else", coverage.branch],
-              ["Unicode · tiếng Việt", coverage.unicode],
-              ["empty string", coverage.empty],
-              ["100-line fixture", coverage.stress],
+              ["def", coverage?.def ?? null],
+              ["if / elif / else", coverage?.branch ?? null],
+              ["Unicode · tiếng Việt", coverage?.unicode ?? null],
+              ["empty string", coverage?.empty ?? null],
+              ["100-line fixture", coverage?.stress ?? null],
             ].map(([label, active]) => (
               <Badge
                 key={String(label)}
@@ -755,11 +767,13 @@ function ModulesView({ onNotify }: { onNotify: (message: string) => void }) {
 function BenchmarkView({
   source,
   options,
+  engine,
   onUseSeed,
   onNotify,
 }: {
   source: string;
   options: LoomOptions;
+  engine: Engine;
   onUseSeed: (seed: number) => void;
   onNotify: (message: string) => void;
 }) {
@@ -770,15 +784,18 @@ function BenchmarkView({
     setRows(null);
   }, [source, options.seed, options.maxDepth, options.inlineBudget, options.mode]);
 
-  const run = () => {
+  const run = async () => {
     if (running) return;
     setRunning(true);
-    window.setTimeout(() => {
-      const next = runBenchmark(source, options, 6);
+    try {
+      const next = await engine.runBenchmark(source, options, 6);
       setRows(next);
-      setRunning(false);
       onNotify(`Seed sweep finished · ${next.length} shapes scored`);
-    }, 620);
+    } catch (error) {
+      onNotify(error instanceof Error ? error.message : String(error));
+    } finally {
+      setRunning(false);
+    }
   };
 
   const best = rows?.find((row) => row.recommended);
@@ -1049,9 +1066,11 @@ function DeepMetric({
 
 function DeepWeaveView({
   result,
+  engine,
   onNotify,
 }: {
   result: LoomResult;
+  engine: Engine;
   onNotify: (message: string) => void;
 }) {
   const [report, setReport] = useState<SelfTestReport | null>(null);
@@ -1064,19 +1083,22 @@ function DeepWeaveView({
     setReport(null);
   }, [result.signature, result.code, result.options.weaveTier]);
 
-  const run = () => {
+  const run = async () => {
     if (running) return;
     setRunning(true);
-    window.setTimeout(() => {
-      const next = runSelfTest(result.source, result.options, 3);
+    try {
+      const next = await engine.runSelfTest(result.source, result.options, 3);
       setReport(next);
-      setRunning(false);
       onNotify(
         next.ok
           ? `Self-test passed ${next.passed}/${next.total} seeds`
           : `Self-test flagged ${next.total - next.passed} seed(s)`,
       );
-    }, 640);
+    } catch (error) {
+      onNotify(error instanceof Error ? error.message : String(error));
+    } finally {
+      setRunning(false);
+    }
   };
 
   return (
@@ -1518,18 +1540,23 @@ key  = (key0 + salt + feedback) * inv`
 
 export function Inspector({
   result,
+  engine,
   activeTab,
   onTab,
   onUseSeed,
   onNotify,
 }: {
   result: LoomResult;
+  engine: Engine;
   activeTab: InspectorTab;
   onTab: (tab: InspectorTab) => void;
   onUseSeed: (seed: number) => void;
   onNotify: (message: string) => void;
 }) {
-  const checks = useMemo(() => buildChecks(result), [result]);
+  const { value: checks } = useAsyncValue<LoomCheck[]>(
+    () => engine.buildChecks(result),
+    [result],
+  );
   const options: LoomOptions = result.options;
 
   return (
@@ -1541,7 +1568,7 @@ export function Inspector({
             const active = activeTab === tab.id;
             const count =
               tab.id === "checks"
-                ? checks.length
+                ? (checks?.length ?? "…")
                 : tab.id === "modules"
                   ? MODULE_FILES.length
                   : undefined;
@@ -1592,13 +1619,14 @@ export function Inspector({
           <PipelineView result={result} onReroll={() => onUseSeed(result.seed + 1)} />
         )}
         {activeTab === "ast" && <AstView result={result} />}
-        {activeTab === "deep" && <DeepWeaveView result={result} onNotify={onNotify} />}
-        {activeTab === "checks" && <ChecksView result={result} onNotify={onNotify} />}
+        {activeTab === "deep" && <DeepWeaveView result={result} engine={engine} onNotify={onNotify} />}
+        {activeTab === "checks" && <ChecksView result={result} checks={checks} engine={engine} onNotify={onNotify} />}
         {activeTab === "modules" && <ModulesView onNotify={onNotify} />}
         {activeTab === "benchmark" && (
           <BenchmarkView
             source={result.source}
             options={options}
+            engine={engine}
             onUseSeed={onUseSeed}
             onNotify={onNotify}
           />
