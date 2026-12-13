@@ -1,46 +1,43 @@
 # Trà Mèo — meo-mate.site
 
-Trang cá nhân tĩnh của Trà Mèo và ứng dụng VibeXloom. Bản triển khai gốc dùng Cloudflare Workers Static Assets: trang chính viết bằng HTML/CSS/JavaScript; VibeXloom dùng React, TypeScript, Vite và Tailwind. Phần engine Python được chạy trong trình duyệt qua Pyodide. Không cần cơ sở dữ liệu hay dịch vụ trả phí.
+Website cá nhân tĩnh của Trà Mèo, chạy trên Cloudflare Workers Static Assets. Trang được viết bằng HTML, CSS và JavaScript thuần; không cần framework hoặc cơ sở dữ liệu. Nội dung trang chính có sẵn trong HTML để tải nhanh và dễ chia sẻ.
 
-## Yêu cầu
+## Chạy trên máy tính
 
-- Node.js 22 trở lên và npm.
-- Python 3.10 trở lên (thư viện chuẩn; dùng để kiểm tra source Python, tạo payload và chạy preview cục bộ).
-
-## Build và chạy thử
-
-Tại thư mục gốc của repository:
+Yêu cầu Node.js 22 trở lên.
 
 ```bash
-npm ci
-npm run build
-python3 scripts/serve.py --port 8000
+npm install
+npm run preview
 ```
 
-Mở `http://127.0.0.1:8000/`. Trang VibeXloom ở `http://127.0.0.1:8000/vibexloom/#/`. Có thể chạy `python3 scripts/serve.py --help` để đổi cổng hoặc thư mục public. Máy chủ Python chỉ dùng để preview cục bộ; mặc định nó chỉ lắng nghe trên `127.0.0.1`.
+Mở `http://localhost:3000` để xem giao diện. Lệnh xem trước phục vụ thư mục `public/` mà không cần bật Worker.
 
-`npm run build` build app, tạo các payload Pyodide từ `python/src/`, kiểm tra cú pháp Python và chạy kiểm tra website cùng unit test của máy chủ Python. Python preview phục vụ các tệp đã build; nó không chuyển giao diện HTML/React thành một ứng dụng thuần Python.
-
-Muốn dùng máy chủ phát triển Cloudflare như trước, chạy `npm run dev` sau khi đã cài dependency. Worker chạy tại `http://localhost:8787`.
-
-## Pyodide engine
-
-- `apps/vibexloom` nhúng iframe tại `/vibexloom-loader/` để chạy Pyodide; giao tiếp RPC dùng `postMessage`, có request ID, timeout và kiểm tra origin.
-- `python/src/` là source Python. `scripts/build-pyodide.mjs` dùng pipeline VibeXloom để tạo payload có hash vào `public/vibexloom-loader/` khi build. Các payload và manifest được tạo lại; không cần commit thủ công.
-- Mỗi module đăng ký API qua `js.window.__VXL_ENGINE__`; `loader.js` nạp theo thứ tự manifest.
-- Pyodide cần tải runtime từ CDN khi mở tính năng trong trình duyệt; vì vậy lần chạy đầu cần kết nối Internet.
-
-## Triển khai Cloudflare
+Để chạy Worker cục bộ trên Cloudflare Wrangler:
 
 ```bash
+npm run dev
+```
+
+Wrangler mở tại `http://localhost:8787`. Host `localhost` được phép để phát triển; khi triển khai thật, Worker chỉ phục vụ domain đã khai báo trong `wrangler.jsonc`.
+
+## Kiểm tra và triển khai
+
+```bash
+npm run check
 npm run deploy
 ```
 
-Lệnh build và kiểm tra trước khi gọi Wrangler. Đăng nhập bằng `npx wrangler login` hoặc cấu hình quyền Cloudflare ngoài repository. Không commit token, `.dev.vars`, `.env` hay cookie. Giữ `ALLOWED_HOST` trong `wrangler.jsonc` khớp domain chính. Máy chủ Python được thêm vào chỉ để preview cục bộ, không thay thế cấu hình triển khai Cloudflare.
+`npm run check` kiểm tra liên kết nội bộ, tài nguyên, metadata chia sẻ, CSP, manifest route, cấu hình Worker và các dấu hiệu bí mật phổ biến. Khi gắn custom domain, giữ `ALLOWED_HOST` khớp chính xác với domain chính. Không đưa `.dev.vars`, `.env` hoặc token Cloudflare vào kho mã nguồn.
 
-## Đường dẫn
+## Cấu trúc
 
-- `https://meo-mate.site/` — trang chính Trà Mèo.
-- `https://meo-mate.site/vibexloom/#/` — VibeXloom; phần sau `#` được xử lý ở trình duyệt.
+- `public/index.html`: nội dung trang chủ, profile, ghi chép và kết nối.
+- `public/styles/`: giao diện responsive và trang 404.
+- `public/scripts/`: điều hướng, nhạc tùy chọn, đồng bộ Discord/Spotify.
+- `public/assets/`: hình minh họa, biểu tượng và nhạc nền.
+- `src/index.js`: Worker giới hạn domain và trả trang 404 đúng HTTP status.
+- `wrangler.jsonc`: cấu hình Static Assets và domain được phép.
+- `scripts/`: máy chủ xem trước và kiểm tra tĩnh.
 
-Các bước bảo trì, giới hạn gói và lưu ý bảo mật nằm trong [MAINTAINING.md](./MAINTAINING.md).
+Nhạc nền chỉ tải và phát sau khi người xem chủ động bật. Trạng thái Discord/Spotify phụ thuộc dịch vụ công khai Lanyard; nếu dịch vụ không phản hồi, trang hiển thị trạng thái dự phòng.
