@@ -1,22 +1,17 @@
 /*
-  Content-Security-Policy: default-src 'none'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://cdn.discordapp.com https://i.scdn.co; connect-src 'self' https://api.lanyard.rest; media-src 'self'; manifest-src 'self'; worker-src 'self'; upgrade-insecure-requests
+  Content-Security-Policy: default-src 'none'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: https://cdn.discordapp.com https://i.scdn.co; connect-src 'self' https://api.lanyard.rest; media-src 'self'; font-src 'self'; upgrade-insecure-requests
   Cross-Origin-Opener-Policy: same-origin
   Cross-Origin-Resource-Policy: same-origin
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin
-  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()
-  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
 
 /
   Cache-Control: public, max-age=0, must-revalidate
 
 /index.html
   Cache-Control: public, max-age=0, must-revalidate
-
-/404.html
-  Cache-Control: no-store
-  X-Robots-Tag: noindex, nofollow
 
 /styles/*
   Cache-Control: public, max-age=0, must-revalidate
@@ -26,16 +21,3 @@
 
 /assets/*
   Cache-Control: public, max-age=2592000
-
-/assets/bau-troi-moi.mp3
-  Content-Type: audio/mpeg
-
-/favicon.ico
-  Content-Type: image/x-icon
-  Cache-Control: public, max-age=604800
-
-/robots.txt
-  Content-Type: text/plain; charset=utf-8
-
-/sitemap.xml
-  Content-Type: application/xml; charset=utf-8
