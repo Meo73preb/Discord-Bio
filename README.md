@@ -4,7 +4,7 @@ Trang Bio Link tĩnh, tối giản, responsive; dùng HTML5, CSS3 và JavaScript
 
 ## Chạy tại máy
 
-Từ thư mục `public/`, chạy một static server:
+Từ thư mục `public/`, chạy:
 
 ```bash
 python3 -m http.server 8000
@@ -17,27 +17,26 @@ Mở <http://localhost:8000>. Dùng HTTP server thay vì mở `index.html` trự
 ```text
 public/
 ├── index.html
+├── 404.html
+├── _headers
 ├── assets/       # ảnh Trà Mèo và biểu tượng gốc
 ├── styles/       # stylesheet responsive
-└── scripts/      # đồng hồ/trạng thái và bộ nạp quảng cáo
+└── scripts/      # đồng hồ/trạng thái và bộ nạp banner
 ```
 
-Có thể triển khai toàn bộ nội dung trong `public/` lên Cloudflare Pages hoặc bất kỳ static host nào. Không có cơ sở dữ liệu hoặc backend riêng.
+Có thể triển khai toàn bộ nội dung trong `public/` lên Cloudflare Pages hoặc static host tương thích. Không có cơ sở dữ liệu/backend riêng.
 
-## Nội dung được giữ lại
+## Nội dung
 
-Trang giữ thông tin Trà Mèo / `@meo_mate`, mô tả và ảnh gốc, múi giờ Việt Nam (UTC+7), liên kết Discord và GitHub, Discord ID, trạng thái Discord/Spotify (qua Lanyard), các sở thích, câu trích dẫn, thơ và ghi chú pha trà.
+Giữ thông tin Trà Mèo / `@meo_mate`, mô tả và ảnh gốc, múi giờ Việt Nam (UTC+7), Discord, GitHub, Discord ID, trạng thái Discord/Spotify qua Lanyard, các sở thích, trích dẫn, thơ và ghi chú pha trà.
 
-## Khu quảng cáo Adsterra
+## Quảng cáo
 
-Trang chỉ dành đúng một slot quảng cáo gọn ở cuối nội dung, gắn `data-adsterra-zone="6276317"` và nhãn “Sponsored”. Slot mặc định không tải script bên thứ ba, không che nội dung, không tự mở cửa sổ và không chuyển hướng.
+- **Bio:** một Native Banner duy nhất ở cuối trang. Zone/site ID `6276317`, unit `32834000` (`NativeBanner_1`). Mã do bạn gửi được nạp bất đồng bộ (`async`, `fetchpriority="high"`, `data-cfasync="false"`) trong `public/scripts/adsterra.js`.
+- **404:** Smartlink chỉ là một liên kết được gắn nhãn “Sponsored”. Trang không tự điều hướng, không tự mở tab/cửa sổ; người xem phải chủ động nhấn link. Liên kết đi tới URL Smartlink do bạn cung cấp.
 
-**Zone ID một mình chưa đủ để tạo mã quảng cáo hợp lệ.** Adsterra yêu cầu sao chép mã/URL JSAsync riêng từ Publisher Dashboard sau khi chọn website và unit. Tài liệu Adsterra cũng hướng dẫn lấy code từ dashboard: <https://adsterra.com/banner-ads/>.
+CSP trong `public/_headers` chỉ cho phép origin `bauval.org` và `cdn.cloudvideosa.com` mà mã Native Banner hiện tham chiếu, không dùng wildcard. Vì mã quảng cáo do bên thứ ba phục vụ và có thể thay đổi, nếu dashboard đổi hostname thì cập nhật đúng origin cần thiết trong CSP; không nới lỏng bằng wildcard. Nội dung quảng cáo/đích đến khi người xem bấm do mạng quảng cáo kiểm soát.
 
-Khi đã có mã, chỉ chọn banner hoặc Native Banner JSAsync, rồi điền URL HTTPS script do dashboard cấp vào `ADSTERA_JSASYNC_URL` trong `public/scripts/adsterra.js`. Bộ nạp sẽ gắn script bằng `async` và hiện slot. Nếu Adsterra cung cấp snippet gồm nhiều đoạn hoặc yêu cầu biến cấu hình riêng, dùng nguyên snippet JSAsync họ cung cấp trong `#adsterra-content` và giữ script ngoài ở chế độ `async`; không tự thay bằng URL phỏng đoán. Không dùng Popunder, Smartlink chuyển hướng, Social Bar hoặc mã tự bật tab.
+## Tùy chỉnh
 
-Nếu website được triển khai với CSP, chỉ sau khi lấy mã thật mới thêm các hostname mà đoạn code đó thực sự dùng vào directive liên quan (`script-src`, và nếu cần `frame-src`, `img-src`, `connect-src`) trong cấu hình host. Không mở rộng CSP thành wildcard chỉ để quảng cáo chạy.
-
-## Tùy chỉnh liên kết
-
-Liên kết Discord/GitHub, Discord ID, canonical URL và metadata Open Graph đang giữ giá trị từ source gốc. Nếu thay domain, cập nhật canonical, Open Graph URL/image, sitemap và host chính sách bảo mật tại host triển khai.
+Discord/GitHub, Discord ID, canonical URL và metadata Open Graph đang giữ giá trị từ source gốc. Nếu đổi domain, cập nhật canonical, Open Graph URL/image, sitemap và host chính sách bảo mật tại host triển khai.

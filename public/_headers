@@ -1,5 +1,5 @@
 /*
-  Content-Security-Policy: default-src 'none'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: https://cdn.discordapp.com https://i.scdn.co; connect-src 'self' https://api.lanyard.rest; media-src 'self'; font-src 'self'; upgrade-insecure-requests
+  Content-Security-Policy: default-src 'none'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'none'; script-src 'self' https://bauval.org; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://cdn.discordapp.com https://i.scdn.co https://bauval.org https://cdn.cloudvideosa.com; connect-src 'self' https://api.lanyard.rest https://bauval.org https://cdn.cloudvideosa.com; frame-src https://bauval.org https://cdn.cloudvideosa.com; media-src 'self' https://cdn.cloudvideosa.com; font-src 'self'; upgrade-insecure-requests
   Cross-Origin-Opener-Policy: same-origin
   Cross-Origin-Resource-Policy: same-origin
   X-Content-Type-Options: nosniff

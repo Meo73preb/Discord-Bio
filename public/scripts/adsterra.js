@@ -1,25 +1,26 @@
 (() => {
   "use strict";
 
-  // Zone ID đã được khai báo trong HTML. Adsterra cấp URL JSAsync riêng trong Publisher Dashboard.
-  // Hãy dán URL HTTPS của banner/native JSAsync vào cấu hình bên dưới; không dùng mã Popunder.
   const ZONE_ID = "6276317";
-  const ADSTERA_JSASYNC_URL = ""; // Điền URL script JSAsync do Adsterra cấp.
+  const UNIT_ID = "32834000"; // NativeBanner_1 trong ảnh dashboard.
+  const SCRIPT_URL = "https://bauval.org/21/ca79c77af781d831b7b04d451fe6fe73";
+  const CONTAINER_ID = "container-ca79c77af781d831b7b04d451fe6fe73";
+
   const slot = document.getElementById("adsterra-slot");
   const target = document.getElementById("adsterra-content");
+  if (!slot || !target || slot.dataset.adsterraZone !== ZONE_ID || slot.dataset.adsterraUnit !== UNIT_ID) return;
+  if (document.getElementById(CONTAINER_ID)) return;
 
-  if (!slot || !target || slot.dataset.adsterraZone !== ZONE_ID || !ADSTERA_JSASYNC_URL.trim()) return;
-
-  let scriptUrl;
-  try { scriptUrl = new URL(ADSTERA_JSASYNC_URL); }
-  catch { return; }
-  if (scriptUrl.protocol !== "https:" || ADSTERA_JSASYNC_URL.includes("<")) return;
-
-  slot.hidden = false;
   const script = document.createElement("script");
   script.async = true;
-  script.src = scriptUrl.href;
-  script.dataset.zoneId = ZONE_ID;
-  script.referrerPolicy = "strict-origin-when-cross-origin";
-  target.appendChild(script);
+  script.fetchPriority = "high";
+  script.setAttribute("data-cfasync", "false");
+  script.src = SCRIPT_URL;
+
+  const container = document.createElement("div");
+  container.id = CONTAINER_ID;
+  container.className = "adsterra-native-container";
+
+  // Giữ đúng thứ tự snippet publisher cung cấp: script trước, container sau.
+  target.append(script, container);
 })();
