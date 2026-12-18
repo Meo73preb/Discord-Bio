@@ -1,3 +1,10 @@
+User-agent: Discordbot
+Allow: /
+
+User-agent: Twitterbot
+Allow: /
+
 User-agent: *
 Allow: /
+
 Sitemap: https://meo-mate.site/sitemap.xml

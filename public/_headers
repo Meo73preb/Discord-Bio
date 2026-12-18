@@ -1,5 +1,5 @@
 /*
-  Content-Security-Policy: default-src 'none'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'none'; script-src 'self' https://bauval.org; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://cdn.discordapp.com https://i.scdn.co https://bauval.org https://cdn.cloudvideosa.com; connect-src 'self' https://api.lanyard.rest https://bauval.org https://cdn.cloudvideosa.com; frame-src https://bauval.org https://cdn.cloudvideosa.com; media-src 'self' https://cdn.cloudvideosa.com; font-src 'self'; upgrade-insecure-requests
+  Content-Security-Policy: default-src 'none'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://cdn.discordapp.com https://media.discordapp.net https://i.scdn.co; media-src 'self'; connect-src 'self' https://api.lanyard.rest wss://api.lanyard.rest; font-src 'self'; upgrade-insecure-requests
   Cross-Origin-Opener-Policy: same-origin
   Cross-Origin-Resource-Policy: same-origin
   X-Content-Type-Options: nosniff
@@ -14,10 +14,16 @@
   Cache-Control: public, max-age=0, must-revalidate
 
 /styles/*
-  Cache-Control: public, max-age=0, must-revalidate
+  Cache-Control: public, max-age=3600, must-revalidate
 
 /scripts/*
-  Cache-Control: public, max-age=0, must-revalidate
+  Cache-Control: public, max-age=3600, must-revalidate
 
 /assets/*
+  ! Cross-Origin-Resource-Policy
+  Cross-Origin-Resource-Policy: cross-origin
   Cache-Control: public, max-age=2592000
+
+/assets/fonts/*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable

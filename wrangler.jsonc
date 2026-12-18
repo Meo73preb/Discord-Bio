@@ -1,0 +1,20 @@
+{
+  "$schema": "https://raw.githubusercontent.com/cloudflare/workers-sdk/main/packages/wrangler/config-schema.json",
+  "name": "discord-bio",
+  "compatibility_date": "2026-12-17",
+  // Không khai báo "main": Worker chỉ phục vụ static assets nên KHÔNG tiêu tốn
+  // hạn mức 100.000 request/ngày hay 10ms CPU của gói Cloudflare Workers Free
+  // (request static assets miễn phí và không giới hạn).
+  "assets": {
+    "directory": "./public",
+    "not_found_handling": "404-page",
+    "html_handling": "auto-trailing-slash"
+  },
+  "workers_dev": true,
+  "preview_urls": true
+  // Khi gắn domain riêng trên Cloudflare, mở comment khối dưới hoặc thêm trực tiếp
+  // trong Dashboard -> Workers & Pages -> discord-bio -> Settings -> Domains & Routes:
+  // "routes": [
+  //   { "pattern": "meo-mate.site", "custom_domain": true }
+  // ]
+}

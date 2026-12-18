@@ -1,0 +1,4 @@
+node_modules/
+.wrangler/
+uploads/
+.DS_Store

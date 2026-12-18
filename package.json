@@ -1,0 +1,12 @@
+{
+  "name": "tra-meo-discord-bio",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Trang Discord Bio tối giản cho Trà Mèo (@meo_mate), hỗ trợ Discord Component Embed và Cloudflare Workers Free.",
+  "scripts": {
+    "check": "node scripts/validate-embed.mjs",
+    "dev": "npx wrangler dev",
+    "deploy": "npm run check && npx wrangler deploy",
+    "preview": "python3 -m http.server 8788 --bind 0.0.0.0 --directory public"
+  }
+}
